@@ -36,7 +36,7 @@ def D_H(T: float) -> float:
     """
     Hydrogen lattice diffusivity in alpha-Fe [m^2 s^-1].
     D_H(T) = D_H0 * exp(-E_a / (R*T))
-    Reference: Kiuchi & McLellan (1983) Acta Metall.
+    D0 and Ea are [ASSUMED]; see the note at D_H_LATTICE in constants.py.
     """
     return D_H_LATTICE * np.exp(-E_A_DIFF / (R_GAS * T))
 
@@ -52,7 +52,7 @@ def D_eff(T: float, C_L: float = None) -> float:
     [ASSUMED] K_trap_eff = K_TRAP_EQ (dimensionless) = 10, representing
     equilibrium trapping in X65 pipeline steel (order-of-magnitude consistent
     with San Marchi & Somerday 2012). With the bundled constants this gives
-    D_eff ~ 1.8e-10 m^2/s and a through-wall (12.7 mm) equilibration time of
+    D_eff ~ 1.7e-10 m^2/s and a through-wall (12.7 mm) equilibration time of
     ~10 days.
     """
     return D_H(T) / (1.0 + K_TRAP_EQ)

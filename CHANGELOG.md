@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Non-detection likelihood.** Now uses the same POD curve as the ILI model; P(not detected) at a90 0.368 -> 0.100.
 
 ### Fixed (docs/metadata) - repository audit
+- Source tags corrected, no value changed: the hydrogen lattice diffusivity (1.0e-8 m2/s, 4 kJ/mol) is not Kiuchi & McLellan's (7.23e-8, 5.69) and is now `[ASSUMED]`; Sun et al. 2021 no longer cited for the HAZ hydrogen concentration; f_crit = 1e-3 Hz is attributed to the model of Chen et al., not Xing's; the 12 mm/yr of the HAZ baseline is labelled as a model output.
 - Corrected the `sun_zhou_kang_2021` reference against Crossref: Sun H., Zhou W., Kang J. (2021), "A review of crack growth models for near-neutral pH stress corrosion cracking on oil and gas pipelines", JIPR 2(1), art. 28, DOI 10.1186/s43065-021-00042-1. The previous title, initial and article number were wrong.
 - Corrected the description of 49 CFR 192.611(a)(4): it is an optional integrity-management alternative for eligible Class 3 segments, not an assessment requirement, and it excludes segments with a leak or rupture history due to cracking.
 - Stopped claiming a Laplace soil-potential solve (none exists; `E_pipe` is an input) and noted that the Oriani-Fick solver is not called by the crack-growth pipeline.

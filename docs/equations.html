@@ -218,7 +218,7 @@ $$
 C_L(r_{\text{inner}},t) \;=\; C_H(E_{\text{pipe}},\,\text{pH})\quad\text{(Langmuir entry)},\qquad
 \left.\frac{\partial C_L}{\partial r}\right|_{r_{\text{outer}}} = 0\quad\text{(Devanathan no-flux)}
 $$
-<p class="src">SOURCE: Kiuchi &amp; McLellan (1983) <em>Acta Metallurgica</em>; Turnbull (1996) on grain-boundary trap density; San Marchi (2012) on $K_{\text{trap}}$.</p>
+<p class="src">ASSUMED: $D_{H,0}$ = 1.0&times;10⁻⁸ m²/s, $E_a$ = 4 kJ/mol (Kiuchi &amp; McLellan 1983 give 7.23&times;10⁻⁸ m²/s and 5.69 kJ/mol up to 80 °C). SOURCE: Turnbull (1996) on grain-boundary trap density; San Marchi (2012) on $K_{\text{trap}}$.</p>
 <p>Code: <span class="code-ref">src/hydrogen_diffusion.py → D_H, D_eff, run_H_diffusion</span>; discretised via Crank–Nicolson scheme. Standalone module: the crack-growth pipeline uses the surface value from <span class="code-ref">C_H_surface_from_potential</span> and does not call this solver.</p>
 </div>
 
@@ -304,7 +304,7 @@ $$
 \Phi_{\text{HE}}(C_H) \;=\; \Bigl(\tfrac{C_H^{\,\text{bulk}}}{C_H^{\,\text{ref}}}\Bigr)^{n_{\text{HE}}},
 \qquad n_{\text{HE}} = 0.88
 $$
-<p class="src">SOURCE: Chen &amp; Sutherby (2007); Xing model via Sun, Zhou &amp; Kang (2021) JIPR.</p>
+<p class="src">SOURCE: Chen &amp; Sutherby (2007); Xing model via Sun, Zhou &amp; Kang (2021) JIPR; $f_{\text{crit}}$ as suggested there for the model of Chen et al.</p>
 <p>Constants: <span class="code-ref">A_CF_BASE=4.0×10⁻¹⁴, N_CF=2.0, N_HE_XING=0.88, F_CRIT_HZ=1.0×10⁻³</span>.</p>
 </div>
 
