@@ -147,8 +147,11 @@ from src.inspection_optimizer import optimal_inspection_interval, PoF_from_mc_tr
 from scipy.interpolate import interp1d
 colony_ext = simulate_colony(E_pipe=E_CP_V, spectrum_type='Type_I', post_ILI=False,
                                  n_cracks=30, t_end_yr=20, n_t=30, seed=42)
-PoF_f = interp1d(colony_ext['t_years'], colony_ext['PoF_t'], kind='linear',
-                  bounds_error=False, fill_value=(0,colony_ext['PoF_t'][-1]))
+# PoF from the event times themselves, not from the coarse output points.
+t_pof = np.linspace(0, 20, 2001)
+PoF_t = (colony_ext['fracture_times'][:, None] <= t_pof).mean(axis=0)
+PoF_f = interp1d(t_pof, PoF_t, kind='linear',
+                  bounds_error=False, fill_value=(0, PoF_t[-1]))
 insp_result = optimal_inspection_interval(PoF_f, T_max_yr=20, CoF=1e7)
 print(f"  T*={insp_result['T_opt_yr']:.1f}yr  T_PoF_limit={insp_result['T_pof_limit_yr']:.1f}yr  within_7yr_cap={insp_result['reassess_cap_compliant']}")
 
@@ -157,6 +160,6 @@ print("[ext-4] Generating extended panels...")
 from visualization.plot_advanced import plot_cp_optimization, plot_h2_blending, plot_inspection_optimizer
 plot_cp_optimization()
 plot_h2_blending()
-mc_synth = {'t_years': colony_ext['t_years'], 'PoF_t': colony_ext['PoF_t']}
+mc_synth = {'t_years': t_pof, 'PoF_t': PoF_t}
 plot_inspection_optimizer(insp_result, mc_synth)
 print("  Extended panels complete")

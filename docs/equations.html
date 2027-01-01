@@ -353,12 +353,13 @@ s \;=\; |x_i - x_j| - c_i - c_j,\qquad
 $$
 The merged crack has:
 $$
-x_{\text{new}} = \tfrac{1}{2}(x_i + x_j),\quad
-c_{\text{new}} = \tfrac{1}{2}\bigl(|x_i-x_j| + c_i + c_j\bigr),\quad
-a_{\text{new}} = 1.05\,\max(a_i,a_j)
+\ell = \min(x_i-c_i,\,x_j-c_j),\quad h = \max(x_i+c_i,\,x_j+c_j),\quad
+x_{\text{new}} = \tfrac{1}{2}(\ell+h),\quad
+c_{\text{new}} = \tfrac{1}{2}(h-\ell),\quad
+a_{\text{new}} = \max(a_i,a_j)
 $$
 <p class="src">SOURCE: BS 7910:2019 (interaction and re-characterisation of coplanar flaws).</p>
-<p>Code: <span class="code-ref">src/crack_colony.py → bs7910_coalescence_check</span>.</p>
+<p>Code: <span class="code-ref">src/crack_colony.py → simulate_colony, _coalesce_step</span>.</p>
 </div>
 
 <!-- ─────────────────────────────────────────────────────────── -->
@@ -559,7 +560,7 @@ $$
 $$
 Optimal interval:
 $$
-T^{*} \;=\; \arg\min_{T\ge T_{\min}}\;\mathcal{C}(T)
+T^{*} \;=\; \min\Bigl(\arg\min_{T\ge T_{\min}}\;\mathcal{C}(T),\;T_{\text{PoF lim}}\Bigr)
 $$
 Limit check: $T_{\text{PoF lim}}$ such that $\operatorname{PoF}(T_{\text{PoF lim}}) = \operatorname{PoF}^{\text{lim}}$ (assumed 1%); require $T^{*} \le 7\;\text{yr}$ (reassessment cap).
 <p class="src">SOURCE: Li et al. (2018); Abubakirov et al. (2020) dynamic Bayesian network for re-assessment.</p>
@@ -601,7 +602,7 @@ $$
 </div>
 
 <footer>
-  Integrity Code Series — Week 10 · Felipe Rocha · 221 / 221 tests passing · Audit-chained outputs<br>
+  Integrity Code Series — Week 10 · Felipe Rocha · 226 / 226 tests passing · Audit-chained outputs<br>
   Open the panels in <code>assets/figures/</code> for visual results.
 </footer>
 

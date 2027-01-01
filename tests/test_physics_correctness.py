@@ -182,3 +182,46 @@ class TestAgedColony:
         frac_dormant = r['n_dormant_initial'] / r['n_cracks']
         assert frac_dormant >= 0.80, (
             f"even an aged colony is mostly dormant (Zhao); got {frac_dormant:.0%}")
+
+
+def test_H_diffusion_matches_slab_series_solution():
+    """Wall with fixed entry face and zero-flux far face, first-mode series
+    (Crank 1975, plane sheet): C(L,t)/C0 = 1 - (4/pi) exp(-pi^2 D t / (4 L^2)).
+    D = 1e-8*exp(-4000/(R*288.15))/11 = 1.712e-10 m^2/s, L = 12.7 mm,
+    t = 10 days gives 1 - 1.273*exp(-2.263) = 0.868."""
+    from src.hydrogen_diffusion import run_H_diffusion
+    out = run_H_diffusion(0.02, 0.0, 10 * 86400, n_r=80, n_t=200)
+    assert abs(out["C_final"][-1] / 0.02 - 0.868) < 0.02
+
+
+def test_not_detected_likelihood_uses_the_same_POD_as_the_ILI_model():
+    """At a = a90 the POD is 0.90 by definition, so P(not detected) = 0.10."""
+    from src.bayesian_update import likelihood_not_detected
+    assert likelihood_not_detected(4.0, a90_mm=4.0) == pytest.approx(0.10)
+
+
+def test_merged_flaw_spans_both_cracks():
+    """Lengths in any unit. Side by side: ends -2..2 and 4..16 merge to -2..16
+    (centre 7, half 9). Contained: -10..10 and -1..3 stay -10..10."""
+    from src.crack_colony import bs7910_coalescence_check
+    for x, c, want in (([0.0, 10.0], [2.0, 6.0], (7.0, 9.0)),
+                       ([0.0, 1.0], [10.0, 2.0], (0.0, 10.0))):
+        _, c_m, x_m = bs7910_coalescence_check(
+            np.array([3.0, 3.0]), np.array(c), np.array(x))
+        assert (x_m[0], c_m[0]) == pytest.approx(want)
+
+
+def test_colony_failure_time_does_not_depend_on_output_spacing():
+    """The physics is the same; only the number of stored points differs."""
+    from src.crack_colony import simulate_colony
+    t_first = [simulate_colony(post_ILI=False, n_cracks=30, t_end_yr=2.0,
+                               n_t=n_t)["fracture_times"].min() for n_t in (3, 101)]
+    assert t_first[0] == pytest.approx(t_first[1], abs=0.03)
+
+
+def test_inspection_interval_never_exceeds_the_PoF_limit():
+    """PoF = 0.005*T reaches the 1 percent limit at T = 2 yr exactly."""
+    from src.inspection_optimizer import optimal_inspection_interval
+    r = optimal_inspection_interval(lambda T: 0.005 * T, T_max_yr=20.0, CoF=1e7)
+    assert r["T_pof_limit_yr"] == pytest.approx(2.0, abs=1e-6)
+    assert r["T_opt_yr"] <= 2.0

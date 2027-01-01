@@ -5,7 +5,7 @@ Model structural uncertainty for NNpHSCC crack growth predictions.
 Best available model (Xing HEDE): mean ratio = 1.06, COV = 61.2%
 => ε_model ~ LogNormal(μ_ln, σ_ln) with:
    μ_ln = ln(1.06) - 0.5 × σ_ln²
-   σ_ln = sqrt(ln(1 + 0.612²)) = 0.575
+   σ_ln = sqrt(ln(1 + 0.612²)) = 0.564
 
 Separate epistemic uncertainty (model form error) from aleatory (parameter variability):
   da/dt_real = da/dt_model(θ) × ε_model(epistemic) × ε_param(aleatory via MC)

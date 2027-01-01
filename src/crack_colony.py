@@ -31,6 +31,19 @@ from src.constants import SOIL_PH, E_CP_V
 
 SEC_PER_YR = 365.25 * 24 * 3600
 
+# Numerical, not physical: coalescence and dormancy are re-evaluated at least
+# this often, whatever the output spacing. Merges applied only at the output
+# times moved the first failure of the 30-crack colony from 1.06 yr (30 points)
+# to 0.38 yr (1200 points); 0.02 yr is within 0.02 yr of the 0.0025 yr result.
+COLONY_DT_MAX_YR = 0.02
+
+
+def _merged_extent(xi, ci, xj, cj):
+    """Centre and half-length of the flaw spanning both cracks end to end."""
+    lo = min(xi - ci, xj - cj)
+    hi = max(xi + ci, xj + cj)
+    return 0.5 * (lo + hi), 0.5 * (hi - lo)
+
 
 def bs7910_coalescence_check(a_arr, c_arr, x_arr, t=PIPE_WT):
     """
@@ -51,8 +64,7 @@ def bs7910_coalescence_check(a_arr, c_arr, x_arr, t=PIPE_WT):
             for j in range(i+1, len(a)):
                 gap = abs(x[i] - x[j]) - c[i] - c[j]
                 if gap < min(a[i], a[j]):   # BS 7910 criterion
-                    x_new = 0.5*(x[i]+x[j])
-                    c_new = 0.5*(abs(x[i]-x[j]) + c[i] + c[j])
+                    x_new, c_new = _merged_extent(x[i], c[i], x[j], c[j])
                     a_new = max(a[i], a[j]) * 1.05  # slight increase for conservatism
                     a = np.delete(a, [i, j]); c = np.delete(c, [i, j]); x = np.delete(x, [i, j])
                     a = np.append(a, a_new); c = np.append(c, c_new); x = np.append(x, x_new)
@@ -78,8 +90,7 @@ def _coalesce_step(a, c, x, zone, eps, members):
             for j in range(i + 1, len(a)):
                 gap = abs(x[i] - x[j]) - c[i] - c[j]
                 if gap < min(a[i], a[j]):
-                    x_new = 0.5 * (x[i] + x[j])
-                    c_new = 0.5 * (abs(x[i] - x[j]) + c[i] + c[j])
+                    x_new, c_new = _merged_extent(x[i], c[i], x[j], c[j])
                     a_new = max(a[i], a[j])
                     z_new = 'haz' if (zone[i] == 'haz' or zone[j] == 'haz') else 'base'
                     e_new = max(eps[i], eps[j])
@@ -148,7 +159,10 @@ def simulate_colony(E_pipe: float = E_CP_V,
 
     # ── Time-stepped growth + coalescence ─────────────────────────────────
     t_years = np.linspace(0, t_end_yr, n_t)
-    dt_s = (t_end_yr * SEC_PER_YR / (n_t - 1)) if n_t > 1 else t_end_yr * SEC_PER_YR
+    # n_t is the output spacing; the colony is advanced in n_sub steps per output.
+    dt_out = t_end_yr / max(n_t - 1, 1)
+    n_sub = max(1, int(np.ceil(dt_out / COLONY_DT_MAX_YR)))
+    dt_s = dt_out * SEC_PER_YR / n_sub
 
     a = list(a0_arr); c = list(c0_arr); x = list(x_arr)
     zone = list(zone_arr); eps = [float(e) for e in eps_arr]
@@ -159,16 +173,19 @@ def simulate_colony(E_pipe: float = E_CP_V,
     failed_time = np.full(n_cracks, np.inf)
     n_coalesced_total = 0
 
-    for step in range(n_t):
-        t = t_years[step]
+    n_steps = (n_t - 1) * n_sub
+    for k_step in range(n_steps + 1):
+        step, rem = divmod(k_step, n_sub)
+        t = t_years[step] + rem * dt_out / n_sub
         # record per-original-crack state and failures at this time
         for j in range(len(a)):
             crit = flaw_is_critical(a[j], c[j], P_OP_BAR, in_HAZ=(zone[j] == 'haz'))
             for m in members[j]:
-                a_hist[step, m] = a[j]; c_hist[step, m] = c[j]
+                if rem == 0:
+                    a_hist[step, m] = a[j]; c_hist[step, m] = c[j]
                 if crit and not np.isfinite(failed_time[m]):
                     failed_time[m] = t
-        if step == n_t - 1:
+        if k_step == n_steps:
             break
         # grow the non-critical flaws by one step
         for j in range(len(a)):

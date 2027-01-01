@@ -89,12 +89,24 @@ def optimal_inspection_interval(PoF_func: Callable,
     cost_arr = np.array([cost_fn(t) for t in T_arr])
     PoF_arr  = np.array([float(np.clip(PoF_func(t), 0, 1)) for t in T_arr])
 
-    # Find T where PoF first exceeds the assumed limit
+    # Last time at which PoF is still below the assumed limit. The grid brackets
+    # the first crossing and bisection locates it; returning the grid point above
+    # the crossing allowed an interval whose PoF already exceeded the limit.
     T_pof_limit = T_max_yr
-    for i, (t, p) in enumerate(zip(T_arr, PoF_arr)):
-        if p >= POF_LIMIT_ASSUMED:
-            T_pof_limit = float(t)
-            break
+    t_below = 0.0
+    for t in np.concatenate(([0.0], T_arr)):
+        if PoF_func(t) < POF_LIMIT_ASSUMED:
+            t_below = float(t)
+            continue
+        t_above = float(t)
+        for _ in range(50):
+            mid = 0.5 * (t_below + t_above)
+            if PoF_func(mid) < POF_LIMIT_ASSUMED:
+                t_below = mid
+            else:
+                t_above = mid
+        T_pof_limit = t_below
+        break
 
     # Risk constraint: the interval must not exceed T_pof_limit — you have to
     # re-inspect before PoF reaches the assumed limit. Without this cap a
