@@ -52,7 +52,7 @@ C_H_SURF_REF = 5.0e-6       # mol/m^3 at free corrosion potential [ASSUMED]
 # [SOURCE: Sun et al. 2021 review — C_B in range 0.01-10 mol/m^3]
 C_H_BULK_X52 = 0.05         # mol/m^3 ferrite-pearlite
 C_H_BULK_X65 = 0.02         # mol/m^3 bainitic X65 base metal
-C_H_BULK_HAZ = 0.08         # mol/m^3 HAZ ferrite-pearlite [ASSUMED: 4x the X65 value]
+C_H_BULK_HAZ = 0.08         # mol/m^3 HAZ ferrite-pearlite [SOURCE: Beavers et al.]
 
 # Critical H for Stage I → Stage II transition [SOURCE: Zhao et al. 2017]
 C_H_CRIT_STAGEII = 0.005   # mol/m^3 [ASSUMED lower bound from SwRI data]

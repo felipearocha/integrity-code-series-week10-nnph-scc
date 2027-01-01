@@ -112,8 +112,8 @@ uses the surface value above and does not call this solver.
 
 The code uses a lattice diffusivity D = 1.0×10⁻⁸ exp(−4 kJ/mol / RT) m²/s `[ASSUMED]`. Kiuchi &
 McLellan (1983) give 7.23×10⁻⁸ exp(−5.69 kJ/mol / RT) m²/s for well-annealed iron up to 80 °C (as
-quoted by [Zafra et al.](https://arxiv.org/abs/2112.00589)), 3.6 times higher at 15 °C. Pipe steels
-with traps diffuse more slowly than annealed iron.
+quoted by [Zafra et al.](https://arxiv.org/abs/2112.00589)), 3.6 times higher at 15 °C. For pipe steel,
+Sun et al. (2021) quote values from 2.7×10⁻¹¹ to 2.0×10⁻⁹ m²/s.
 
 ### Stress intensity factor — Newman-Raju surface crack
 **[SOURCE: Newman & Raju 1981]**
@@ -289,6 +289,7 @@ integrity-code-series-week10-nnph-scc/
 | Parameter | Value | Basis |
 |-----------|-------|-------|
 | A_CF_BASE | 4.0×10^-14 | Calibrated to CEPA field: 0.3 mm/yr at a=2mm (c/a=4), Newman-Raju SIF |
+| H lattice D0, Ea | 1.0×10^-8 m²/s, 4 kJ/mol | [ASSUMED]; standalone diffusion solver only |
 | K_IH base | 25 MPa√m | CEPA RP 3rd Ed. range 15–35 |
 | K_IH HAZ | 17.5 MPa√m | 70% of base [ASSUMED] |
 | F_INT | 10 | [ASSUMED] underload interaction — Chen lit. via ScienceDirect Topics Ch.30, not the journal |
@@ -322,8 +323,7 @@ graded by tier:
   Turnbull 1993 (crack-tip acidification), Newman & Raju 1981 (semi-elliptical SIF),
   BS 7910:2019 (Annex Q residual-stress SIF, coalescence), ASME B31G / API 579-1 Level 2
   (failure limit state), Straub 2004 (Bayesian inspection update).
-- **T2 (derived)** — quantities computed from T1 inputs (e.g. `D_eff` from `D_H(T)`
-  and trap density, `pH_tip` propagated into `C_H_corrected`, post-inspection `a0`
+- **T2 (derived)** — quantities computed from T1 inputs (e.g. `pH_tip` propagated into `C_H_corrected`, post-inspection `a0`
   from the Weibull POD by rejection sampling).
 - **T3 (practitioner / assumed)** — modelling choices that no standard fixes, each
   flagged `[ASSUMED]` in the README and source: the underload interaction factor

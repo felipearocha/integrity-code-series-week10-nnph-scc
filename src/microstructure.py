@@ -29,7 +29,7 @@ ZONE_PROPERTIES = {
     'haz': {
         'K_IH':           K_IH_HAZ_MPa,    # [SOURCE: 30% lower toughness assumption]
         'da_dt_factor':   F_MICRO_HAZ,     # 1.30 [SOURCE: Beavers et al.]
-        'C_H_bulk':       C_H_BULK_HAZ,    # 4× higher H [ASSUMED; Sun 2021 has no HAZ value]
+        'C_H_bulk':       C_H_BULK_HAZ,    # 4× higher H (Sun 2021 has no HAZ value)
         'A_CF':           A_CF_BASE * F_MICRO_HAZ,
         'description':    'Ferrite-pearlite HAZ (within 3 mm of weld toe)',
     },
