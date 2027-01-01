@@ -217,3 +217,11 @@ def test_colony_failure_time_does_not_depend_on_output_spacing():
     t_first = [simulate_colony(post_ILI=False, n_cracks=30, t_end_yr=2.0,
                                n_t=n_t)["fracture_times"].min() for n_t in (3, 101)]
     assert t_first[0] == pytest.approx(t_first[1], abs=0.03)
+
+
+def test_inspection_interval_never_exceeds_the_PoF_limit():
+    """PoF = 0.005*T reaches the 1 percent limit at T = 2 yr exactly."""
+    from src.inspection_optimizer import optimal_inspection_interval
+    r = optimal_inspection_interval(lambda T: 0.005 * T, T_max_yr=20.0, CoF=1e7)
+    assert r["T_pof_limit_yr"] == pytest.approx(2.0, abs=1e-6)
+    assert r["T_opt_yr"] <= 2.0
