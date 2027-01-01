@@ -182,3 +182,13 @@ class TestAgedColony:
         frac_dormant = r['n_dormant_initial'] / r['n_cracks']
         assert frac_dormant >= 0.80, (
             f"even an aged colony is mostly dormant (Zhao); got {frac_dormant:.0%}")
+
+
+def test_H_diffusion_matches_slab_series_solution():
+    """Wall with fixed entry face and zero-flux far face, first-mode series
+    (Crank 1975, plane sheet): C(L,t)/C0 = 1 - (4/pi) exp(-pi^2 D t / (4 L^2)).
+    D = 1e-8*exp(-4000/(R*288.15))/11 = 1.712e-10 m^2/s, L = 12.7 mm,
+    t = 10 days gives 1 - 1.273*exp(-2.263) = 0.868."""
+    from src.hydrogen_diffusion import run_H_diffusion
+    out = run_H_diffusion(0.02, 0.0, 10 * 86400, n_r=80, n_t=200)
+    assert abs(out["C_final"][-1] / 0.02 - 0.868) < 0.02

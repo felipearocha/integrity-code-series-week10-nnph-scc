@@ -147,8 +147,9 @@ def hydrogen_step_CN(mesh: dict, C_L: np.ndarray,
         Deff_p = 0.5 * (D_eff(T, C_L[i])   + D_eff(T, C_L[i+1]))
         r_m = 0.5 * (r[i-1] + r[i])
         r_p = 0.5 * (r[i]   + r[i+1])
-        cm = Deff_m * r_m / (drm * rc)
-        cp = Deff_p * r_p / (drp * rc)
+        dr_cell = 0.5 * (drm + drp)            # control-volume width [m]
+        cm = Deff_m * r_m / (drm * rc * dr_cell)   # [1/s]
+        cp = Deff_p * r_p / (drp * rc * dr_cell)
         rc_dt = 1.0 / dt
         lower[i-1]  = -0.5 * cm
         diag[i]     = rc_dt + 0.5 * (cm + cp)
