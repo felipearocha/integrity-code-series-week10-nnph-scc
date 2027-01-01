@@ -5,7 +5,7 @@ Implements:
 1. Chen-Sutherby combined parameter [SOURCE: Chen & Sutherby 2007]
 2. Xing HEDE multiplier [SOURCE: Xing et al. via Sun et al. 2021]
 3. Variable amplitude loading with underload interaction [SOURCE: Chen 2007]
-4. Frequency saturation at f_crit = 10^-3 Hz [SOURCE: Xing model via Sun, Zhou & Kang 2021]
+4. Frequency saturation at f_crit = 10^-3 Hz [SOURCE: Chen et al. model via Sun, Zhou & Kang 2021]
 5. Crack dormancy criterion Stage I → Stage II [SOURCE: Zhao et al. 2017]
 6. 3D semi-elliptical crack shape (a, c coupled ODEs) [SOURCE: Newman-Raju 1981]
 7. Residual stress K_I contribution [SOURCE: BS 7910 Annex Q]

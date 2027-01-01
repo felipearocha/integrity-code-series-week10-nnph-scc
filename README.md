@@ -41,7 +41,7 @@ From `python run_all.py` (seed 42). The inputs are the nominal and `[ASSUMED]` v
 | Output | Value |
 |---|---|
 | Base metal, $a_0$ = 0.5 mm | 0.510 mm after 20 yr, dormant |
-| HAZ, $a_0$ = 1.5 mm, model error 1.3 | leak (80% of wall, 10.16 mm) at 0.72 yr, before collapse or $K_{IC}$ |
+| HAZ, $a_0$ = 1.5 mm, model error 1.3 | leak (80% of wall, 10.16 mm) at 0.72 yr, before collapse or $K_{IC}$; an average of 12 mm/yr (1.9 mm/yr at the start), an output of `[ASSUMED]` inputs, not a measured rate |
 | Depth where $K_I$ reaches $K_{IH}$ (base metal, c/a = 4) | 4.88 mm |
 | Monte Carlo, N = 10,000, post-ILI | PoF = 0.1821 at 20 yr; every failure is a leak (80% of wall) |
 | Monte Carlo crack depth at 20 yr | P50 = 0.953 mm; P90 = P95 = 10.160 mm, the leak depth at which failed samples stop |
@@ -98,7 +98,7 @@ $E_{\mathrm{pipe}}$ is the pipe-to-soil potential [V CSE], an input to the model
 $E_{\mathrm{CP}}$ = -0.85 V, $k_H$ = 5.5 V⁻¹ and $C_{H,\mathrm{bulk}}$ = 0.02 mol/m³.
 
 ### Oriani-Fick hydrogen diffusion in the steel wall
-**[SOURCE: Kiuchi & McLellan 1983; Turnbull 1996; San Marchi 2012]**
+**[SOURCE: Turnbull 1996; San Marchi 2012; lattice diffusivity ASSUMED]**
 
 ```math
 \frac{\partial C_L}{\partial t} = D_{\mathrm{eff}}(T,\sigma_h)\,\frac{\partial^{2} C_L}{\partial r^{2}} + \frac{D_{\mathrm{eff}}\,V_H}{R\,T}\,\frac{\partial}{\partial r}\!\left(C_L\,\frac{\partial \sigma_h}{\partial r}\right)
@@ -109,6 +109,11 @@ $\sigma_h$ the hydrostatic stress [Pa], $V_H$ the partial molar volume of hydrog
 the gas constant, $T$ temperature [K] and $r$ the through-wall coordinate [m]. Implemented in
 `src/hydrogen_diffusion.py` (`run_H_diffusion`) as a standalone module: the crack-growth pipeline
 uses the surface value above and does not call this solver.
+
+The code uses a lattice diffusivity D = 1.0×10⁻⁸ exp(−4 kJ/mol / RT) m²/s `[ASSUMED]`. Kiuchi &
+McLellan (1983) give 7.23×10⁻⁸ exp(−5.69 kJ/mol / RT) m²/s for well-annealed iron up to 80 °C (as
+quoted by [Zafra et al.](https://arxiv.org/abs/2112.00589)), 3.6 times higher at 15 °C. Pipe steels
+with traps diffuse more slowly than annealed iron.
 
 ### Stress intensity factor — Newman-Raju surface crack
 **[SOURCE: Newman & Raju 1981]**
@@ -267,7 +272,7 @@ integrity-code-series-week10-nnph-scc/
 | Mechanism | v1 | v2 | Source |
 |-----------|----|----|--------|
 | Crack growth model | Paris law | Chen-Sutherby-Xing combined parameter | Chen & Sutherby 2007 |
-| Frequency dependence | Linear f | Saturation at f_crit = 10^-3 Hz | Xing et al. |
+| Frequency dependence | Linear f | Saturation at f_crit = 10^-3 Hz | Chen et al., via Sun et al. 2021 |
 | VA loading | Constant amplitude | Type I underload with F_INT=10 [ASSUMED] | Chen lit. via ScienceDirect Topics Ch.30 |
 | Crack dormancy | None | Stage I/II criterion | Zhao et al. 2017 |
 | Microstructure | Uniform | HAZ vs base, K_IH and da/dt different | Beavers et al. 2001 |
@@ -287,7 +292,7 @@ integrity-code-series-week10-nnph-scc/
 | K_IH base | 25 MPa√m | CEPA RP 3rd Ed. range 15–35 |
 | K_IH HAZ | 17.5 MPa√m | 70% of base [ASSUMED] |
 | F_INT | 10 | [ASSUMED] underload interaction — Chen lit. via ScienceDirect Topics Ch.30, not the journal |
-| f_crit | 10^-3 Hz | Xing et al. frequency saturation |
+| f_crit | 10^-3 Hz | Suggested by Chen et al., via Sun et al. 2021 |
 | a_90 (POD) | 4 mm | Modern EMAT [ASSUMED] |
 | C_H_bulk X65 | 0.02 mol/m³ | Sun et al. 2021 range calibrated |
 

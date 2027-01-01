@@ -21,7 +21,7 @@ P_CYCLE_FRAC_MINOR = 0.02   # minor ripple cycle [ASSUMED]
 N_MINOR_PER_MAJOR  = 8      # minor cycles between each underload [ASSUMED]
 FREQ_MAJOR_HZ = 1.16e-5     # 1 underload/day downstream compressor [ASSUMED]
 FREQ_MINOR_HZ = 9.26e-5     # 8 ripples/day [ASSUMED]
-F_CRIT_HZ     = 1.0e-3      # critical frequency; saturates below this [SOURCE: Xing model via Sun, Zhou & Kang 2021]
+F_CRIT_HZ     = 1.0e-3      # critical frequency; saturates below this [SOURCE: Chen et al. model via Sun, Zhou & Kang 2021]
 
 # ── Regulatory MAOP ──────────────────────────────────────────────────────
 F_B31_8_CL2 = 0.72; F_B31_8_CL3 = 0.60; HDF_B31_12 = 0.54
@@ -37,7 +37,10 @@ PH_CRACKTIP_DELTA = -1.2    # pH drop at crack tip vs bulk [ASSUMED per Turnbull
 C_FECL2_MOL       = 0.001   # Fe2+ from dissolution [ASSUMED]
 
 # ── Hydrogen parameters ───────────────────────────────────────────────────
-D_H_LATTICE  = 1.0e-8       # m^2/s [SOURCE: Kiuchi & McLellan 1983]
+# Lattice diffusivity [ASSUMED]. Kiuchi & McLellan (1983) give D0 = 7.23e-8 m2/s and
+# Ea = 5.69 kJ/mol up to 80 C (as quoted by Zafra et al., arXiv:2112.00589), which is
+# 3.6 times the D of these two values at 15 C.
+D_H_LATTICE  = 1.0e-8       # m^2/s [ASSUMED]
 E_A_DIFF     = 4000.0       # J/mol
 T_REF_H      = 298.15
 V_H          = 2.0e-6       # m^3/mol partial molar volume in Fe
@@ -49,7 +52,7 @@ C_H_SURF_REF = 5.0e-6       # mol/m^3 at free corrosion potential [ASSUMED]
 # [SOURCE: Sun et al. 2021 review — C_B in range 0.01-10 mol/m^3]
 C_H_BULK_X52 = 0.05         # mol/m^3 ferrite-pearlite
 C_H_BULK_X65 = 0.02         # mol/m^3 bainitic X65 base metal
-C_H_BULK_HAZ = 0.08         # mol/m^3 HAZ ferrite-pearlite [SOURCE: Beavers et al.]
+C_H_BULK_HAZ = 0.08         # mol/m^3 HAZ ferrite-pearlite [ASSUMED: 4x the X65 value]
 
 # Critical H for Stage I → Stage II transition [SOURCE: Zhao et al. 2017]
 C_H_CRIT_STAGEII = 0.005   # mol/m^3 [ASSUMED lower bound from SwRI data]

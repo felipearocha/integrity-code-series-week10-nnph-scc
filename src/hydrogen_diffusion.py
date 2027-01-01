@@ -36,7 +36,7 @@ def D_H(T: float) -> float:
     """
     Hydrogen lattice diffusivity in alpha-Fe [m^2 s^-1].
     D_H(T) = D_H0 * exp(-E_a / (R*T))
-    Reference: Kiuchi & McLellan (1983) Acta Metall.
+    D0 and Ea are [ASSUMED]; see the note at D_H_LATTICE in constants.py.
     """
     return D_H_LATTICE * np.exp(-E_A_DIFF / (R_GAS * T))
 
