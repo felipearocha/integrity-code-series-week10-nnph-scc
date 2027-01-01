@@ -5,6 +5,9 @@ Microstructure zones and material property gradients.
 [SOURCE: Shirazi et al. 2024 — K_IH reduced in HAZ; ferrite-pearlite more susceptible]
 [SOURCE: Sun et al. 2021 review — C_H_bulk 0.01–10 mol/m³ grade-dependent]
 
+'da_dt_factor' multiplies the growth law and 'K_IH' gates dormancy. 'C_H_bulk'
+is descriptive: it no longer enters the growth rate.
+
 Zones modelled:
   'base'  — bainitic acicular ferrite (X65, X70, X80)
   'haz'   — ferrite-pearlite at HAZ boundary (within ~3mm of weld toe)
@@ -14,7 +17,6 @@ import numpy as np
 from src.constants import (
     STEEL_SMYS, K_IH_BASE_MPa, K_IH_HAZ_MPa, F_MICRO_HAZ,
     C_H_BULK_X65, C_H_BULK_HAZ, C_H_BULK_X52,
-    A_CF_BASE,
 )
 
 
@@ -23,28 +25,24 @@ ZONE_PROPERTIES = {
         'K_IH':           K_IH_BASE_MPa,   # MPa sqrt(m)
         'da_dt_factor':   1.0,
         'C_H_bulk':       C_H_BULK_X65,    # mol/m^3
-        'A_CF':           A_CF_BASE,
         'description':    'Bainitic-acicular ferrite (X65 base metal)',
     },
     'haz': {
         'K_IH':           K_IH_HAZ_MPa,    # [SOURCE: 30% lower toughness assumption]
         'da_dt_factor':   F_MICRO_HAZ,     # 1.30 [SOURCE: Beavers et al.]
         'C_H_bulk':       C_H_BULK_HAZ,    # 4× higher H (Sun 2021 has no HAZ value)
-        'A_CF':           A_CF_BASE * F_MICRO_HAZ,
         'description':    'Ferrite-pearlite HAZ (within 3 mm of weld toe)',
     },
     'vintage_erw_seam': {
         'K_IH':           12.0,            # MPa sqrt(m) — ERW seam weld, oriented pearlite [SOURCE: Sun 2024 inferred]
         'da_dt_factor':   2.00,            # [SOURCE: Sun 2024 — seam weld significantly faster]
         'C_H_bulk':       C_H_BULK_HAZ * 1.5,  # pearlite bands increase H susceptibility [ASSUMED]
-        'A_CF':           A_CF_BASE * 2.0,
         'description':    'Vintage X52 ERW seam weld (oriented pearlite) [SOURCE: Sun 2024 Fatigue Fract]',
     },
     'vintage_x52': {
         'K_IH':           18.0,            # MPa sqrt(m) [ASSUMED lower for vintage]
-        'da_dt_factor':   1.50,            # [ASSUMED: vintage X52 more susceptible]
+        'da_dt_factor':   1.0,             # the law matches the measured X52 rates with no extra factor
         'C_H_bulk':       C_H_BULK_X52,
-        'A_CF':           A_CF_BASE * 1.5,
         'description':    'Ferrite-pearlite vintage X52 (pre-1980 pipeline)',
     },
 }

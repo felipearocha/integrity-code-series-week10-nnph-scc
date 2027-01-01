@@ -21,7 +21,6 @@ P_CYCLE_FRAC_MINOR = 0.02   # minor ripple cycle [ASSUMED]
 N_MINOR_PER_MAJOR  = 8      # minor cycles between each underload [ASSUMED]
 FREQ_MAJOR_HZ = 1.16e-5     # 1 underload/day downstream compressor [ASSUMED]
 FREQ_MINOR_HZ = 9.26e-5     # 8 ripples/day [ASSUMED]
-F_CRIT_HZ     = 1.0e-3      # critical frequency; saturates below this [SOURCE: Chen et al. model via Sun, Zhou & Kang 2021]
 
 # ── Regulatory MAOP ──────────────────────────────────────────────────────
 F_B31_8_CL2 = 0.72; F_B31_8_CL3 = 0.60; HDF_B31_12 = 0.54
@@ -64,12 +63,18 @@ K_IH_BASE_MPa = 25.0        # MPa sqrt(m) base metal [ASSUMED CEPA RP]
 K_IH_HAZ_MPa  = 17.5        # MPa sqrt(m) HAZ [ASSUMED: K_IH_HAZ = 0.70 * K_IH_base]
 F_MICRO_HAZ   = 1.30        # da/dt multiplier in HAZ [SOURCE: Beavers et al. 30%]
 
-# ── Chen-Sutherby-Xing crack growth model ────────────────────────────────
-# [SOURCE: Chen & Sutherby 2007; Xing et al. via Sun et al. 2021]
-# da/dN = A_CF × (K_max × ΔK² × f_eff^(-0.1))^n × HE_factor(C_H_bulk)
-A_CF_BASE    = 4.0e-14      # [ASSUMED] calibrated so da/dt = 0.3 mm/yr at a=2mm, c/a=4 (CEPA field band), X65 Type I, with the Newman-Raju SIF
-N_CF         = 2.0          # exponent n [SOURCE: Chen & Sutherby 2007 n≈2]
-N_HE_XING    = 0.88         # HEDE exponent for X52 [SOURCE: Sun et al. 2021, Xing model]
+# ── Crack growth law: HEDE component of Xing's model ─────────────────────
+# Eqs. (6) and (7) of Sun, Zhou & Kang (2021), doi:10.1186/s43065-021-00042-1,
+# with the parameters of their Table 4 (quoted there from Xing et al. 2015,
+# Yu et al. 2015 and Song & Curtin 2013; those papers were not re-read).
+XING_D        = 1.7e-9      # m^2/s, H diffusivity under tension [SOURCE: Table 4]
+XING_OMEGA    = 2.0e-30     # m^3, partial volume of one H atom [SOURCE: Table 4]
+XING_C0       = 0.16e-6     # atomic H/Fe away from the tip, X52 [SOURCE: Table 4]
+XING_GAMMA    = 0.1         # frequency exponent above f_crit [SOURCE: Xing model section]
+XING_R_SUPPLY = 0.13e-3     # m, R_eq = r_p + this [SOURCE: Table 4]
+XING_T_K      = 293.15      # K [ASSUMED: not printed; reproduces the Table 6 means]
+K_BOLTZMANN   = 1.3806e-23  # J/K [SOURCE: as printed]
+# Poisson's ratio: STEEL_NU (not printed in the article).
 
 # ── Crack dormancy thresholds ─────────────────────────────────────────────
 # [SOURCE: Zhao et al. 2017; Shirazi et al. 2024]
@@ -96,7 +101,7 @@ POD_WEIBULL_K = 2.0         # Weibull shape [ASSUMED]
 
 # ── Model structural uncertainty ─────────────────────────────────────────
 # [SOURCE: Sun, Zhou & Kang 2021 Table 5 — observed/predicted, HEDE component of Xing's
-#  model, 39 rates. Not the error of this repo's law: see validation/measured_comparison.py]
+#  model, 39 rates: the growth law of this repo. See validation/measured_comparison.py]
 MODEL_ERROR_COV = 0.612      # COV of observed/predicted ratio
 MODEL_ERROR_MEAN = 1.06      # mean of observed/predicted ratio (slight non-conservatism)
 

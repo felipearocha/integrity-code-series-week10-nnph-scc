@@ -3,13 +3,13 @@
 [![CI](https://github.com/felipearocha/integrity-code-series-week10-nnph-scc/actions/workflows/ci.yml/badge.svg)](https://github.com/felipearocha/integrity-code-series-week10-nnph-scc/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/downloads/)
-[![Tests: 228 passing](https://img.shields.io/badge/tests-228%20passing-brightgreen.svg)](tests)
+[![Tests: 229 passing](https://img.shields.io/badge/tests-229%20passing-brightgreen.svg)](tests)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.20172241.svg)](https://doi.org/10.5281/zenodo.20172241)
 
 **Author:** Felipe Rocha — Independent Researcher
 
 Physics-first simulator for Near-Neutral pH Stress Corrosion Cracking (NNpHSCC) on gas
-transmission pipelines: crack growth with the Chen-Sutherby-Xing combined parameter, Newman-Raju
+transmission pipelines: crack growth with the HEDE component of Xing's model, Newman-Raju
 geometry, dormancy, coalescence, a post-ILI Monte Carlo that samples model error explicitly, and
 a Bayesian update from re-inspection.
 
@@ -28,32 +28,55 @@ with an in-service leak or rupture due to cracking on the segment, or on similar
 5 miles, are excluded, so crack threats bear directly on its use. This package provides physics
 background for evaluating that threat; it is not a compliance determination.
 
-**Key finding from v2:** the HEDE component of Xing's model, the most accurate of the models
-reviewed by Sun, Zhou & Kang (2021), still has COV = 61.2% against 39 crack growth rates from
-full-scale tests. This package samples that scatter as its model error. It is the scatter of a
-different equation: the crack growth law used here, run on the same 39 rates, over-predicts them
-by three to four orders of magnitude (see [Comparison with measurements](#comparison-with-measurements)).
+**Growth law:** the HEDE component of Xing's model, the most accurate of the models that Sun,
+Zhou & Kang (2021) evaluated against 39 full-scale X52 crack growth rates (observed/predicted mean
+1.06, COV 61.2%). The evaluation is theirs; this repository reproduces it and fitted nothing (see
+[Comparison with measurements](#comparison-with-measurements)). Those rates do not test the
+underload factor that dominates the pipeline rate here, nor anything outside constant-amplitude
+loading on X52.
 
 ## Results
 
 From `python run_all.py` (seed 42). The inputs are the nominal and `[ASSUMED]` values in
 `src/constants.py`, so these numbers illustrate the model and do not describe a real pipeline.
-Read them with the [measured comparison](#comparison-with-measurements): the rate law is not
-validated.
+The growth law agrees with measured X52 rates; its use at pipeline frequencies and under underload
+spectra is [not validated](#comparison-with-measurements).
 
 | Output | Value |
 |---|---|
-| Base metal, $a_0$ = 0.5 mm | 0.510 mm after 20 yr, dormant |
-| HAZ, $a_0$ = 1.5 mm, model error 1.3 | leak (80% of wall, 10.16 mm) at 0.72 yr, before collapse or $K_{IC}$; an average of 12 mm/yr (1.9 mm/yr at the start), an output of `[ASSUMED]` inputs, not a measured rate |
+| Base metal, $a_0$ = 0.5 mm | 0.529 mm after 20 yr, dormant |
+| HAZ, $a_0$ = 1.5 mm, model error 1.3 | no failure; 5.52 mm after 20 yr (0.12 mm/yr at the start), an output of `[ASSUMED]` inputs |
 | Depth where $K_I$ reaches $K_{IH}$ (base metal, c/a = 4) | 4.88 mm |
-| Monte Carlo, N = 10,000, post-ILI | PoF = 0.1821 at 20 yr; every failure is a leak (80% of wall) |
-| Monte Carlo crack depth at 20 yr | P50 = 0.953 mm; P90 = P95 = 10.160 mm, the leak depth at which failed samples stop |
-| GBR surrogate | $R^2$ = 0.9149, MAE = 0.292 mm |
-| Colony, 25 cracks, one realisation | 25/25 dormant at start, 17 merges, damage fraction 0.840 at 20 yr |
-| Bayesian update, two detections | $a_0$ P50 0.826 mm to 1.282 mm, ESS 1000, 723, 400 |
-| Crack growth rate vs potential | 1.0x at -750 mV, 2.0x at -850 mV, 5.0x at free corrosion |
+| Monte Carlo, N = 10,000, post-ILI | PoF = 0.0040 at 20 yr; every failure is a leak (80% of wall) |
+| Monte Carlo crack depth at 20 yr | P50 = 0.858 mm, P90 = 1.794 mm, P95 = 2.525 mm |
+| GBR surrogate | $R^2$ = 0.7718, MAE = 0.078 mm |
+| Colony, 25 cracks, one realisation | 25/25 dormant at start, 10 merges, no crack fails in 20 yr |
+| Bayesian update, two detections | $a_0$ P50 0.826 mm to 1.282 mm, ESS 1000, 723, 400 (uses an assumed 0.15 mm/yr, not the growth law) |
+| Crack growth rate vs potential | 1.0x at -750 mV, 2.0x at -850 mV, 5.0x at free corrosion `[ASSUMED]` |
 | $K_{IH}$ at 10% / 30% / 100% H₂ | 14.2 / 10.0 / 5.5 MPa√m |
-| Re-inspection interval $T^{*}$ | 0.4 yr, set by the assumed 1% limit and not by CoF (first failure in the 30-crack colony; below the 0.5 yr lower bound of the cost search) |
+| Re-inspection interval $T^{*}$ | 18.4 yr from the cost model and the assumed 1% limit (first failure in the 30-crack colony); longer than the seven-year reassessment cap, so the cap governs |
+
+**These results are on the slow side.** At a = 2 mm the pipeline rate is 0.055 mm/yr (Type I) and
+0.0024 mm/yr (Type II), against the roughly 0.32 mm/yr that Sun et al. call typical of in-service
+cracks. The low PoF, the long $T^{*}$ and the missing failures come from extrapolating the law to
+pipeline frequencies and from the assumed `F_INT`, not from the measured data.
+
+### Previous result -> new result
+
+The growth law was replaced; the archived Zenodo release v1.0.1 predates this change.
+
+| Output (seed 42, same inputs) | Previous law | This law |
+|---|---|---|
+| Predicted/measured, median of 39 rates (pipeline, X52 zone) | 10,400 | 1.05 |
+| Re-inspection interval $T^{*}$ | 0.4 yr | 18.4 yr (above the 7-year cap, which governs) |
+| Monte Carlo PoF at 20 yr, N = 10,000 | 0.1821 | 0.0040 |
+| Monte Carlo depth at 20 yr, P50 / P90 / P95 | 0.953 / 10.160 / 10.160 mm | 0.858 / 1.794 / 2.525 mm |
+| Baseline base metal, $a_0$ = 0.5 mm, depth at 20 yr | 0.510 mm | 0.529 mm |
+| Baseline HAZ, $a_0$ = 1.5 mm | leak at 0.72 yr | no failure, 5.52 mm at 20 yr |
+| First failure, 30-crack colony | 0.4 yr | 18.4 yr |
+| 25-crack colony: merges / damage fraction at 20 yr | 17 / 0.840 | 10 / 0.000 |
+| GBR surrogate $R^2$ / MAE | 0.9149 / 0.292 mm | 0.7718 / 0.078 mm |
+| Type I / Type II rate | 1.19 | 22.75 |
 
 Monte Carlo sensitivity and crack depth distribution:
 
@@ -73,22 +96,22 @@ All nine panels are in [`assets/figures/`](assets/figures), with the colony anim
 Every constant is tagged to its source or to `[ASSUMED]`. The equations below are the ones the
 code solves; the complete set is in **[docs/equations.html](docs/equations.html)**.
 
-### Chen-Sutherby-Xing crack growth
-**[SOURCE: Chen & Sutherby 2007; Xing et al. via Sun et al. 2021]**
+### Crack growth: HEDE component of Xing's model
+**[SOURCE: Sun, Zhou & Kang 2021, Eqs. (6), (7) and Table 4]**
 
 ```math
-\frac{da}{dN} = A_{\mathrm{CF}}\,\bigl(K_{\max}\,\Delta K^{2}\,f_{\mathrm{eff}}^{-0.1}\bigr)^{n}\;\Phi_{\mathrm{HE}}\;f_{\mathrm{micro}}\;\varepsilon_{\mathrm{model}}
+\frac{da}{dN} = \left[\frac{4(1+\nu)\,\Omega}{3\pi\,k_B T\sqrt{2\pi}\,\ln(1/c_0)}\right]^{2}\frac{1+R}{1-R}\,\Delta K^{2}\;\times\;\begin{cases}(f/f_{\mathrm{crit}})^{-\gamma} & f > f_{\mathrm{crit}}\\ 1 & f \le f_{\mathrm{crit}}\end{cases}
 ```
 
 ```math
-f_{\mathrm{eff}} = \max(f,\,f_{\mathrm{crit}}), \qquad \Phi_{\mathrm{HE}} = \max\!\left[\left(\frac{C_H}{C_{H,\mathrm{ref}}}\right)^{n_{\mathrm{HE}}},\;0.1\right]
+f_{\mathrm{crit}} = \frac{(1+\nu)\,\Omega D\,(K_{\max}+K_{\min})\,\bigl(r_p^{-1/2}-R_{eq}^{-1/2}\bigr)}{\pi\,(R_{eq}-r_p)^{2}\,k_B T\,3\sqrt{2\pi}}, \qquad r_p=\frac{1}{6\pi}\left(\frac{K_{\max}}{\sigma_y}\right)^{2}, \qquad R_{eq}=r_p+0.13\ \mathrm{mm}
 ```
 
-$a$ is crack depth [m], $N$ cycles, $K_{\max}$ and $\Delta K$ the peak and range of stress
-intensity [MPa√m], $f$ the loading frequency [Hz] with $f_{\mathrm{crit}}$ = 10⁻³ Hz, $n$ = 2,
-$A_{\mathrm{CF}}$ = 4.0×10⁻¹⁴ `[ASSUMED]`, $C_H$ the hydrogen concentration [mol/m³] with
-$C_{H,\mathrm{ref}}$ = 0.001 mol/m³ `[ASSUMED]`, $n_{\mathrm{HE}}$ = 0.88, $f_{\mathrm{micro}}$
-the microstructure factor and $\varepsilon_{\mathrm{model}}$ the model error.
+SI units (K in Pa√m, da/dN in m). $R = K_{\min}/K_{\max}$, $\Omega$ = 2.0×10⁻³⁰ m³,
+$D$ = 1.7×10⁻⁹ m²/s, $c_0$ = 0.16×10⁻⁶ (H/Fe, X52), $\gamma$ = 0.1 (as printed in the article).
+$\nu$ = 0.3 and $T$ = 293.15 K are not printed there; $T$ is `[ASSUMED]` and reproduces its
+Table 6. The pipeline multiplies this rate by the zone factor, the model error and, in the Monte
+Carlo, assumed potential and CO₂ factors; those are not part of the published law.
 
 ### Hydrogen entry at the pipe surface
 **[ASSUMED, calibrated to H-permeation trends]**
@@ -111,7 +134,7 @@ $C_L$ is lattice hydrogen [mol/m³], $D_{\mathrm{eff}}$ the trap-corrected diffu
 $\sigma_h$ the hydrostatic stress [Pa], $V_H$ the partial molar volume of hydrogen [m³/mol], $R$
 the gas constant, $T$ temperature [K] and $r$ the through-wall coordinate [m]. Implemented in
 `src/hydrogen_diffusion.py` (`run_H_diffusion`) as a standalone module: the crack-growth pipeline
-uses the surface value above and does not call this solver.
+does not call this solver. The surface value above feeds only the dormancy test, not the growth rate.
 
 The code uses a lattice diffusivity D = 1.0×10⁻⁸ exp(−4 kJ/mol / RT) m²/s `[ASSUMED]`. Kiuchi &
 McLellan (1983) give 7.23×10⁻⁸ exp(−5.69 kJ/mol / RT) m²/s for well-annealed iron up to 80 °C (as
@@ -188,49 +211,72 @@ checked against the seven-year reassessment cap in 49 CFR 192 subpart O.
 
 ## Comparison with measurements
 
-`python -m validation.measured_comparison` runs the rate law, unchanged, on 39 crack growth rates
-measured by CanmetMATERIALS on two full-scale X52 pipes (OD 610 mm, wall 6.4 mm) in near-neutral
-pH soil, as published by Sun, Zhou & Kang (2021, [doi:10.1186/s43065-021-00042-1](https://doi.org/10.1186/s43065-021-00042-1),
-CC BY 4.0). The rows are in [`validation/measured/`](validation/measured). **The comparison fails:
-the law is not validated and should not be used to predict growth rates.**
+Sun, Zhou & Kang (2021, [doi:10.1186/s43065-021-00042-1](https://doi.org/10.1186/s43065-021-00042-1),
+CC BY 4.0) published 39 crack growth rates measured by CanmetMATERIALS on two full-scale X52 pipes
+(OD 610 mm, wall 6.4 mm) in near-neutral pH soil, and ran several published models on them. The
+rows are in [`validation/measured/`](validation/measured). `python -m validation.measured_comparison`
+runs this repository's law on the same rows.
 
-![Predicted against measured crack growth rate, log scales: every prediction lies far above the equal line, by a factor of 50 to 90,000](validation/measured/sun2021_x52_fullscale.png)
+![Predicted against measured crack growth rate, log scales: the points scatter about the equal line, most within a factor of 2](validation/measured/sun2021_x52_fullscale.png)
 
-Ratio of predicted to measured rate, n = 39:
+**Check of the implementation**, observed/predicted as the article reports it:
 
-| Zone | Depth used | Median | Mean | Min | Max | COV | Std. dev. of log10 | Within a factor of 2 |
-|---|---|---|---|---|---|---|---|---|
-| `vintage_x52` | initial | 10,400 | 15,400 | 178 | 73,600 | 1.08 | 0.73 | 0% |
-| `vintage_x52` | final | 13,400 | 19,100 | 221 | 85,500 | 1.04 | 0.70 | 0% |
-| `base` (sensitivity) | initial | 3,200 | 5,500 | 53 | 21,900 | 1.10 | 0.76 | 0% |
-| `base` (sensitivity) | final | 6,100 | 10,000 | 66 | 44,400 | 1.18 | 0.80 | 0% |
+| | Mean | COV | Min | Max |
+|---|---|---|---|---|
+| Sun et al. (2021), Table 5 | 1.06 | 61.2% | 0.16 | 2.49 |
+| This code | 1.06 | 63.7% | 0.15 | 2.60 |
 
-- **What is covered:** the per-cycle law (K_max ΔK² f^-0.1)^n with the hydrogen and zone factors,
-  and the Newman-Raju deepest-point K, for one constant-amplitude cycle per test period with
-  da/dt = f da/dN and f = 1/(t1 + t2), as Sun et al. convert it (t2 is a hold that the law does
-  not model).
-- **Inputs:** maximum hoop stress and R per test period, crack length, and yield strength 421 MPa
-  from the paper. The paper gives each crack depth only at the start and end of the whole test, so
-  each rate is predicted at both. Two cracks (1-9-1, 1-9-2) grew mostly in period VII, after the
-  periods used here for them, so their initial depth is the relevant one.
-- **Zone:** `vintage_x52` is the model's X52 zone. Its factors, and those of `base`, are assumed
-  values. No crack met the model's dormancy test (K_max below K_IH). In 8 of the `vintage_x52`
-  rows at initial depth (14 at final depth) da/dN sits on the 1 mm/cycle cap, so those ratios are
-  lower bounds.
-- **Independence:** the 39 rates come from 21 cracks, 2 pipes and 5 combinations of stress and R.
-- **Dependence on R:** between R = 0.53 and R = 0.80 at the same maximum stress the predicted median
-  rate changes 25 times and the measured median does not fall. Sun et al. report the same problem
-  for other laws with ΔK to the fourth power.
-- Nothing was fitted to these rates. `A_CF_BASE` was set to an assumed field rate of 0.3 mm/yr
-  under a lower hoop stress and much lower frequencies.
+The six sensitivity cases of their Table 6 (other values of $D$, $\Omega$ and $c_0$) give the same
+means to the printed digits: 1.46, 1.20, 0.29, 0.23, 0.74, 0.25. The article averages $K_{\max}$
+over every depth measured in a test period and does not publish those depths, only each crack's
+depth at the start and end of the whole test; that is the likely source of the COV difference.
+Here $K_{\max}$ is the mean of the two, except cracks 1-9-1 and 1-9-2, which grew in period VII,
+after the periods used for them, and take the initial depth. With the initial depth for all rows
+the mean is 1.13, with the final depth 0.94, and with the mean depth for every row (no exception for
+1-9) 1.03 (COV 66.8%). Between 288 K and 298 K it moves from 1.02 to 1.09. The 1-9 rule and
+$T$ were both chosen with the article's numbers in view.
+
+**Error on the data**, predicted/measured, n = 39: median 1.05, mean 1.53, range 0.39 to 6.70,
+64% within a factor of 2. The `vintage_x52` and `base` zones give the same numbers, since neither
+adds a factor and no crack is below its $K_{IH}$. By loading condition the median ratio runs from
+0.64 (R = 0.80) to 3.33 (0.80 SMYS, R = 0.60).
+
+Where the law misses on these data:
+
+- **R:** for the nine pipe-2 cracks measured at both R = 0.53 and 0.80 under the same stress, the
+  measured rate falls by a median factor of 0.75 and the law's by 0.50.
+- **Specimen:** the median predicted/measured is 1.82 on pipe 1 and 0.73 on pipe 2. With only two
+  pipes this cannot be separated from their different load histories.
+
+Read this with three limits:
+
+- The model evaluation on these data is the article's. This repository did not fit the law to them.
+- Sun et al. chose the HEDE component because it did best on these data among the models they ran,
+  and took $D$, $\Omega$ and $c_0$ from among published values that give means from 0.23 to 1.46.
+  The full Xing model (their Eq. 8) over-predicts the same rates about eightfold.
+- It covers a narrow envelope:
+
+| | Measured rates | Pipeline case here |
+|---|---|---|
+| Frequency | 4.2×10⁻⁴ to 1.1×10⁻³ Hz | 1.2×10⁻⁵ and 9.3×10⁻⁵ Hz |
+| R | 0.53 to 0.80 | 0.55 and 0.90 |
+| $K_{\max}$ | 27 to 47 MPa√m | mostly below $K_{IH}$ (dormant) |
+| Steel | X52 | X65 and HAZ |
+| Loading | constant amplitude with holds | underload spectrum |
+
+Below $f_{\mathrm{crit}}$ the predicted da/dt is proportional to frequency, so the pipeline rates
+are an extrapolation of about one to two decades.
 
 Not validated:
 
-- the rate law itself (this comparison is evidence against it);
-- underload interaction (`F_INT`), residual stress in the HAZ, crack shape evolution, coalescence,
-  dormancy, and the dependence on potential, pH and H₂ blending;
-- the Monte Carlo PoF, the Bayesian update and the inspection interval, which all inherit the law;
-- any X65 data: the pipes tested here are X52.
+- underload interaction: at a = 2 mm, 96% of the Type I rate is the minor cycles multiplied by the
+  `[ASSUMED]` `F_INT` = 10;
+- any X65 or HAZ data, the HAZ zone factor 1.3, the ERW factor 2.0, the residual stress;
+- field loading, coalescence, crack shape evolution;
+- the dormancy rule and its 0.10 factor, and the $K_{IH}$ values;
+- the dependence on potential, CO₂ and H₂ blending (assumed factors; hydrogen in the published law
+  enters only through $\ln(1/c_0)$);
+- the Monte Carlo PoF, the Bayesian update and the inspection interval.
 
 ## Quick Start
 
@@ -241,9 +287,9 @@ cd integrity-code-series-week10-nnph-scc
 pip install -e .[dev]
 
 # Verify (code against its own equations)
-pytest tests/ -q                          # 228 tests
+pytest tests/ -q                          # 229 tests
 python -m validation.benchmarks           # textbook constants
-python -m validation.measured_comparison  # rate law against measured rates
+python -m validation.measured_comparison  # growth law against measured rates
 
 # Reproduce all panels + audit-chained outputs
 python run_all.py
@@ -256,11 +302,11 @@ are expected across matplotlib versions and fonts.
 
 - **No soil potential solve.** `E_pipe` is an input. The Laplace equation in `docs/equations.html`
   is background and is not solved here.
-- **Hydrogen diffusion is not coupled.** The Oriani-Fick solver is standalone; crack growth uses
-  the surface concentration.
-- **Xing term is simplified.** In Sun et al. (2021), $n$ is a fitted exponent of the HEDE growth
-  rate, 0.92 for X65 and 0.88 for X52. Here it is applied to a concentration ratio, with the X52
-  value on X65 pipe.
+- **Hydrogen diffusion is not coupled.** The Oriani-Fick solver is standalone; the surface
+  concentration enters only the dormancy test, not the growth rate.
+- **One published law, narrow evidence.** The growth law is the HEDE component of Xing's model; it
+  was checked on constant-amplitude X52 data only (see above). `c0` is the article's X52 value and
+  is used for every zone.
 - **The inspection interval uses a colony damage fraction** from one realisation as PoF. The 1%
   limit and the cost figures are assumptions, not regulation.
 - **FAD inputs are simplified.** $K_{\mathrm{mat}}$ is assumed, and the HAZ curve in panel (h')
@@ -268,14 +314,13 @@ are expected across matplotlib versions and fonts.
 - **Standards.** API 579-1 and BS 7910 were not checked against the standards themselves. The FAD
   curve comes from a published paper that quotes API 579-1. The B31.12 factor `HDF_B31_12` = 0.54
   is unverified.
-- **Not validated.** Growth is calibrated to one assumed rate, 0.3 mm/yr at a = 2 mm, and
-  over-predicts the measured full-scale rates by three to four orders of magnitude.
+- **Not validated for pipeline conditions.** See the list above.
 - **Failed samples stop at their failure depth.** Growth is integrated in sub-steps of at most
   0.2% of the wall (Heun) and stops where the flaw first meets the limit state. The Monte Carlo
   depths at 10.16 mm are failed samples held at the leak depth, not grown depths, and the
   Spearman $\rho$ and the surrogate are fitted to that truncated depth.
-- **Monte Carlo time step.** Dormancy is held over each output step. With N = 2,000, PoF is 0.180,
-  0.183 and 0.183 with 20, 80 and 320 output points; the table uses 20.
+- **Monte Carlo time step.** Dormancy is held over each output step. With N = 2,000, PoF is 0.006
+  with 20, 80 and 320 output points; the table uses 20.
 - **Archived release.** The Zenodo v1.0.1 archive predates the physics corrections in the
   [changelog](CHANGELOG.md).
 
@@ -293,7 +338,7 @@ integrity-code-series-week10-nnph-scc/
 ├── src/
 │   ├── constants.py              All parameters with [SOURCE] tags
 │   ├── hydrogen_diffusion.py     Oriani-Fick PDE + C_H_surface_from_potential
-│   ├── pressure_spectrum.py      Chen-Sutherby-Xing + VA loading
+│   ├── pressure_spectrum.py      Xing HEDE law + VA loading
 │   ├── microstructure.py         HAZ vs base metal zones (incl. vintage ERW)
 │   ├── crack_growth.py           3D shape + residual stress + dormancy
 │   ├── crack_tip_chemistry.py    Turnbull acidification
@@ -312,7 +357,7 @@ integrity-code-series-week10-nnph-scc/
 ├── visualization/
 │   ├── plot_all.py               6 core panels + colony GIF generator
 │   └── plot_advanced.py          3 extended panels (CP, H2, inspection optimizer)
-├── tests/                        228 tests
+├── tests/                        229 tests
 ├── assets/figures/               9 panels (300 DPI)
 ├── assets/animations/            Crack colony GIF
 └── assets/audit_chain.json
@@ -322,8 +367,8 @@ integrity-code-series-week10-nnph-scc/
 
 | Mechanism | v1 | v2 | Source |
 |-----------|----|----|--------|
-| Crack growth model | Paris law | Chen-Sutherby-Xing combined parameter | Chen & Sutherby 2007 |
-| Frequency dependence | Linear f | Saturation at f_crit = 10^-3 Hz | Chen et al., via Sun et al. 2021 |
+| Crack growth model | Paris law | HEDE component of Xing's model | Sun et al. 2021 |
+| Frequency dependence | Linear f | Saturation below f_crit(K, R, yield) | Sun et al. 2021, Eq. 7 |
 | VA loading | Constant amplitude | Type I underload with F_INT=10 [ASSUMED] | Chen lit. via ScienceDirect Topics Ch.30 |
 | Crack dormancy | None | Stage I/II criterion | Zhao et al. 2017 |
 | Microstructure | Uniform | HAZ vs base, K_IH and da/dt different | Beavers et al. 2001 |
@@ -339,12 +384,11 @@ integrity-code-series-week10-nnph-scc/
 
 | Parameter | Value | Basis |
 |-----------|-------|-------|
-| A_CF_BASE | 4.0×10^-14 | Calibrated to CEPA field: 0.3 mm/yr at a=2mm (c/a=4), Newman-Raju SIF |
+| T in the growth law | 293.15 K | Not printed in Sun et al.; reproduces their Table 6 |
 | H lattice D0, Ea | 1.0×10^-8 m²/s, 4 kJ/mol | [ASSUMED]; standalone diffusion solver only |
 | K_IH base | 25 MPa√m | CEPA RP 3rd Ed. range 15–35 |
 | K_IH HAZ | 17.5 MPa√m | 70% of base [ASSUMED] |
 | F_INT | 10 | [ASSUMED] underload interaction — Chen lit. via ScienceDirect Topics Ch.30, not the journal |
-| f_crit | 10^-3 Hz | Suggested by Chen et al., via Sun et al. 2021 |
 | a_90 (POD) | 4 mm | Modern EMAT [ASSUMED] |
 | C_H_bulk X65 | 0.02 mol/m³ | Sun et al. 2021 range calibrated |
 
@@ -355,7 +399,7 @@ integrity-code-series-week10-nnph-scc/
 | 8 | Creep-fatigue | New physics domain, triple coupling, Omega nonlinearity |
 | 9 | CUI | 2 PDEs + Butler-Volmer kinetics, Strang splitting |
 | 10 v1 | NNpHSCC | Crack colony |
-| **10 v2** | **NNpHSCC full-physics** | **+12 mechanisms, Chen-Sutherby-Xing, COV=61.2% epistemic** |
+| **10 v2** | **NNpHSCC full-physics** | **+12 mechanisms, Xing HEDE law, COV=61.2% epistemic** |
 
 ## Cybersecurity (STRIDE)
 
@@ -368,9 +412,9 @@ Every equation and constant carries an explicit `[SOURCE: ...]` or `[ASSUMED]` t
 graded by tier:
 
 - **T1 (standard / peer-reviewed paper)** — read from a published source:
-  Chen & Sutherby 2007 (combined-parameter crack growth, n = 2.0), Sun, Zhou & Kang
-  2021 JIPR (mean 1.06, COV = 61.2% from 39 crack growth rates in CanmetMATERIALS
-  full-scale tests; n = 0.88 for X52), Zhao et al. 2017 (crack dormancy in Stage I),
+  Sun, Zhou & Kang
+  2021 JIPR (HEDE component of Xing's model; mean 1.06, COV = 61.2% on 39 crack growth
+  rates in CanmetMATERIALS full-scale tests), Zhao et al. 2017 (crack dormancy in Stage I),
   Turnbull 1993 (crack-tip acidification), Newman & Raju 1981 (semi-elliptical SIF),
   BS 7910:2019 (Annex Q residual-stress SIF, coalescence), ASME B31G / API 579-1 Level 2
   (failure limit state), Straub 2004 (Bayesian inspection update).
@@ -380,8 +424,7 @@ graded by tier:
   flagged `[ASSUMED]` in the README and source: the underload interaction factor
   `F_INT = 10` (tertiary web source, not the Chen 2007 journal), the ILI POD
   parameters `a_90 = 4 mm`, `k = 2`, the HAZ threshold `K_IH = 17.5 MPa√m` (70% of
-  base), and the base growth calibration `A_CF_BASE = 4.0×10^-14` (fitted to CEPA
-  field rate 0.3 mm/yr at a = 2 mm).
+  base), and the potential and CO₂ rate factors of the Monte Carlo.
 
 The tiers are applied honestly: where a coefficient is an assumption rather than a
 codified value it is tagged `[ASSUMED]` (T3) and listed in the "Key [ASSUMED]
@@ -398,7 +441,7 @@ Part of an ongoing series of physics-first integrity simulators by Felipe Rocha:
 | Week 7 | [integrity-code-series-week7-h2-lferw](https://github.com/felipearocha/integrity-code-series-week7-h2-lferw) | LF-ERW H2 conversion (H diffusion + HA-FCG + B31.12-form MAOP) |
 | Week 8 | [integrity-code-series-week8-creep-fatigue-heater](https://github.com/felipearocha/integrity-code-series-week8-creep-fatigue-heater) | Creep-fatigue 9Cr-1Mo (Norton/Omega + Coffin-Manson) |
 | Week 9 | [integrity-code-series-week9-cui](https://github.com/felipearocha/integrity-code-series-week9-cui) | CUI thermohygro-electrochemical (2 PDEs + Butler-Volmer, Strang) |
-| **Week 10** | **[integrity-code-series-week10-nnph-scc](https://github.com/felipearocha/integrity-code-series-week10-nnph-scc)** | **NNpHSCC full-physics (Chen-Sutherby-Xing + BS 7910) — this repo** |
+| **Week 10** | **[integrity-code-series-week10-nnph-scc](https://github.com/felipearocha/integrity-code-series-week10-nnph-scc)** | **NNpHSCC full-physics (Xing HEDE growth law + BS 7910) — this repo** |
 | Week 11 | [integrity-code-series-week11-erosion-corrosion-multiphase](https://github.com/felipearocha/integrity-code-series-week11-erosion-corrosion-multiphase) | Erosion-corrosion multiphase (NORSOK M-506 + DNV-RP-O501 + G119 + API 579) |
 | Bonus | [Vibration-Accelerated-Corrosion-Coupled-Mechano-Electrochemical-Simulation](https://github.com/felipearocha/Vibration-Accelerated-Corrosion-Coupled-Mechano-Electrochemical-Simulation) | Vibration-accelerated corrosion (SDOF + Butler-Volmer + Archard) |
 | Bonus | [synthetic-integrity-digital-twin-piml](https://github.com/felipearocha/synthetic-integrity-digital-twin-piml) | Physics-informed neural-network surrogate |

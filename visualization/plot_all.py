@@ -108,17 +108,17 @@ def plot_crack_3d_evolution(res_base, res_haz, out="assets/figures/panel_ab_crac
                  '[SOURCE: Zhao et al. 2017; BS 7910:2019]',
                  fontsize=10,fontweight='bold',loc='left')
     # Show the whole HAZ curve; it is flat after the flaw goes critical (growth stopped)
-    ax.set_ylim(0,max(K_IH_BASE_MPa*1.1, float(np.max(KI_b)*1.05), float(np.max(KI_h)*1.08)))
-    ax.legend(fontsize=7.5,frameon=False,loc='center right',bbox_to_anchor=(1.0,0.72))
+    ax.set_ylim(0,1.5*max(K_IH_BASE_MPa*1.1, float(np.max(KI_b)*1.05), float(np.max(KI_h)*1.08)))  # room for the legend
+    ax.legend(fontsize=7.5,frameon=False,loc='upper center',ncol=2)
     plt.savefig(out,dpi=300,bbox_inches='tight',facecolor='white')
     plt.close(fig); print(f'Saved: {out}')
 
 def plot_va_loading(out="assets/figures/panel_d_va_loading.png"):
     """Panel d: variable amplitude loading spectrum and da/dt comparison."""
     os.makedirs(os.path.dirname(out),exist_ok=True)
-    from src.pressure_spectrum import PressureSpectrum, da_dN_Chen_Xing, da_dt_variable_amplitude
+    from src.pressure_spectrum import PressureSpectrum, da_dN_Xing_HEDE, da_dt_variable_amplitude, f_crit
     from src.crack_growth import K_I_deeppoint, delta_K
-    from src.constants import C_H_BULK_X65, P_OP_BAR
+    from src.constants import P_OP_BAR
 
     fig,axes=plt.subplots(1,2,figsize=(13,5),constrained_layout=True)
     fig.patch.set_facecolor("white")
@@ -134,7 +134,7 @@ def plot_va_loading(out="assets/figures/panel_d_va_loading.png"):
                                     ("Type_III",COLOR_TEAL,':',"Type III (mixed VA)")]:
         sp = PressureSpectrum(sp_type)
         da_dt_arr = np.array([da_dt_variable_amplitude(
-            a, sp, C_H_BULK_X65,
+            a, sp,
             K_I_func=lambda am, P, c=4*a: K_I_deeppoint(am, c, P),
             delta_K_func=lambda am, P, R, c=4*a: delta_K(am, c, P, R),
             spectrum_type=sp_type) for a in a_vals]) * 1e3 * 365.25*24*3600
@@ -162,17 +162,21 @@ def plot_va_loading(out="assets/figures/panel_d_va_loading.png"):
         a = 2e-3; c = 8e-3
         K_max = K_I_deeppoint(a, c, P_OP_BAR)
         dK = delta_K(a, c, P_OP_BAR, 0.55)
-        da_dN = da_dN_Chen_Xing(a, K_max, dK, f, C_H_BULK_X65)
+        da_dN = da_dN_Xing_HEDE(K_max, dK, f)
         da_dt = f * da_dN
         da_vals.append(da_dt * 1e3 * 365.25*24*3600)
     ax2.loglog(freqs, da_vals, color=COLOR_NAVY, linewidth=1.5)
-    ax2.axvline(1e-3, color=COLOR_RED, linewidth=1.0, linestyle='--',
-                label='f_crit = 10$^{-3}$ Hz [SOURCE: Xing et al.]')
+    a2 = K_I_deeppoint(2e-3, 8e-3, P_OP_BAR)
+    fc = f_crit(a2, delta_K(2e-3, 8e-3, P_OP_BAR, 0.55))
+    ax2.axvline(fc, color=COLOR_RED, linewidth=1.0, linestyle='--',
+                label=f'f_crit = {fc:.1e} Hz at this K (Sun et al. Eq. 7)')
+    ax2.axvspan(1/(60*40), 1/(60*15), color=COLOR_STEEL, alpha=0.15,
+                label='frequencies in the measured X52 rates')
     ax2.axvline(1.16e-5, color=COLOR_TEAL, linewidth=0.9, linestyle=':',
                 label='f_pipeline = 1.16×10$^{-5}$ Hz\n(1 cycle/day)')
     ax2.set_xlabel('Loading frequency f [Hz]',fontsize=10)
     ax2.set_ylabel('da/dt [mm yr$^{-1}$]',fontsize=10)
-    ax2.set_title("(d')  Frequency Saturation Effect at a = 2 mm\nBelow f_crit: environment-dominated SCC regime",fontsize=10,fontweight='bold',loc='left')
+    ax2.set_title("(d')  Frequency Saturation Effect at a = 2 mm\nBelow f_crit the rate per cycle is constant, so da/dt is proportional to f",fontsize=10,fontweight='bold',loc='left')
     ax2.legend(fontsize=8.5,frameon=False)
     plt.savefig(out,dpi=300,bbox_inches='tight',facecolor='white')
     plt.close(fig); print(f'Saved: {out}')
@@ -202,7 +206,7 @@ def plot_mc_full(mc_result, out="assets/figures/panel_e_mc_full.png"):
     n_leak=int(np.sum(wl>=A_LEAK_MM-1e-6))
     ax.axvline(A_LEAK_MM,color=COLOR_CHARCOAL,linewidth=0.8,linestyle='-.',alpha=0.7,
                label=f'Leak criterion 0.8·t = {A_LEAK_MM:.2f} mm ({n_leak/len(wl):.1%} of samples failed there)')
-    ax.set_ylim(0,1.05); ax.legend(fontsize=8,frameon=False,loc='upper left')
+    ax.set_ylim(0,1.05); ax.legend(fontsize=8,frameon=False,loc='lower right')
     # Tornado
     ax=axes[1]
     names=list(rho.keys()); rhos=list(rho.values())

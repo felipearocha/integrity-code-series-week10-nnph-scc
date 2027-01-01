@@ -16,7 +16,8 @@ abstract: >
   pipeline: potential-dependent cathodic hydrogen entry, an Oriani-Fick hydrogen
   diffusion module with trap-corrected effective diffusivity (standalone, not called
   by the crack-growth pipeline), the
-  Chen-Sutherby-Xing combined-parameter crack-growth law with frequency saturation,
+  crack growth by the HEDE component of Xing's model as evaluated by Sun, Zhou and Kang
+  (2021; X52 constant-amplitude rates only),
   Newman-Raju 3D semi-elliptical crack geometry, BS 7910:2019 Annex Q residual stress
   and coalescence, Turnbull (1993) crack-tip pH model, non-monotonic cathodic
   protection potential, microstructure zones (base, HAZ, vintage X52 ERW), Zhao (2017)
@@ -33,7 +34,7 @@ keywords:
   - fracture mechanics
   - hydrogen embrittlement
   - cathodic protection
-  - Chen-Sutherby-Xing
+  - Xing HEDE model
   - Newman-Raju
   - BS 7910
   - API 571

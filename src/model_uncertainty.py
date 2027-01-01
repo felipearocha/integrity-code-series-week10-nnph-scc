@@ -3,8 +3,9 @@ Model structural uncertainty for NNpHSCC crack growth predictions.
 
 [SOURCE: Sun, Zhou & Kang 2021 JIPR, Table 5 — 39 rates from CanmetMATERIALS full-scale tests]
 HEDE component of Xing's model: mean observed/predicted = 1.06, COV = 61.2%.
-That is not the law in this repo, whose measured error is far larger
-(validation/measured_comparison.py).
+That is the growth law of this repo (validation/measured_comparison.py). The
+scatter covers constant-amplitude periods on two X52 pipes, not underload
+interaction, residual stress, other steels or field conditions.
 => ε_model ~ LogNormal(μ_ln, σ_ln) with:
    μ_ln = ln(1.06) - 0.5 × σ_ln²
    σ_ln = sqrt(ln(1 + 0.612²)) = 0.564

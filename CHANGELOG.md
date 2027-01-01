@@ -7,9 +7,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed (model) - crack growth law
+- **The growth law is now the HEDE component of Xing's model** as printed by Sun, Zhou & Kang (2021), Eqs. (6), (7) and Table 4. The previous law (`A_CF (K_max dK^2 f^-0.1)^2` times a concentration factor, `A_CF` set to an assumed 0.3 mm/yr) over-predicted the 39 measured rates by a median factor of 10,400. The new one gives observed/predicted mean 1.06 and COV 63.7 % (article: 1.06, 61.2 %) and the six Table 6 means; predicted/measured median 1.05, 64 % within a factor of 2. The evaluation on these data is the article's; nothing was fitted here.
+- `vintage_x52` growth factor 1.50 (assumed) -> 1.0, so the repository's X52 path is the law that agrees with the X52 data. Concentration no longer multiplies the rate (`C_H_bulk` is descriptive; HAZ factor on the rate 1.3 x 4^0.88 = 4.4 -> 1.3).
+- Monte Carlo: the potential and CO2 factors now multiply the rate directly (before, through concentration to the 0.88); `C_H_mult` scales `c0`.
+- Panel (j''): the two vintage X52 bar labels were swapped.
+- Tests: 229. Five tests were re-pointed to flaws or horizons that still reach the limit state; tests of the removed equations were replaced by tests of the new ones, and the 0.2-0.4 mm/yr band (the old calibration target) by a hand calculation of the rate.
+
+The archived release v1.0.1 predates this change.
+
+| Output (seed 42, same inputs) | Previous law | This law |
+|---|---|---|
+| Predicted/measured, median of 39 rates (pipeline, X52 zone) | 10,400 | 1.05 |
+| Re-inspection interval $T^{*}$ | 0.4 yr | 18.4 yr (above the 7-year cap, which governs) |
+| Monte Carlo PoF at 20 yr, N = 10,000 | 0.1821 | 0.0040 |
+| Monte Carlo depth at 20 yr, P50 / P90 / P95 | 0.953 / 10.160 / 10.160 mm | 0.858 / 1.794 / 2.525 mm |
+| Baseline base metal, $a_0$ = 0.5 mm, depth at 20 yr | 0.510 mm | 0.529 mm |
+| Baseline HAZ, $a_0$ = 1.5 mm | leak at 0.72 yr | no failure, 5.52 mm at 20 yr |
+| First failure, 30-crack colony | 0.4 yr | 18.4 yr |
+| 25-crack colony: merges / damage fraction at 20 yr | 17 / 0.840 | 10 / 0.000 |
+| GBR surrogate $R^2$ / MAE | 0.9149 / 0.292 mm | 0.7718 / 0.078 mm |
+| Type I / Type II rate | 1.19 | 22.75 |
+
 ### Added
-- **Comparison with measurements.** The rate law run unchanged on the 39 full-scale X52 rates of Sun, Zhou & Kang (2021): median predicted/measured 10,400 (`vintage_x52`) and 3,200 (`base`), none within a factor of 2. The law is reported as not validated.
-- The 61.2 % COV is now described as the scatter of another model (HEDE component of Xing's), not of this law. Tests: 228.
+- **Comparison with measurements.** The previous rate law run unchanged on the 39 full-scale X52 rates of Sun, Zhou & Kang (2021): median predicted/measured 10,400 (`vintage_x52`) and 3,200 (`base`), none within a factor of 2. The law is reported as not validated.
+- The 61.2 % COV was described as the scatter of another model (HEDE component of Xing's), not of the previous law. Tests: 228.
 
 ### Fixed (model) - colony, inspection interval, solvers
 - **Coalescence geometry.** A merged flaw now spans both cracks end to end; before, its centre was the mean of the two centres and a contained crack could shorten it. 25-crack colony: 19 -> 17 merges, damage fraction 0.880 -> 0.840.

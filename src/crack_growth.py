@@ -2,25 +2,25 @@
 Full-physics NNpHSCC crack growth — Week 10.
 
 Implements:
-1. Chen-Sutherby combined parameter [SOURCE: Chen & Sutherby 2007]
-2. Xing HEDE multiplier [SOURCE: Xing et al. via Sun et al. 2021]
+1. HEDE component of Xing's model [SOURCE: Sun, Zhou & Kang 2021, Eq. 6]
+2. Critical loading frequency [SOURCE: Sun, Zhou & Kang 2021, Eq. 7]
 3. Variable amplitude loading with underload interaction [SOURCE: Chen 2007]
-4. Frequency saturation at f_crit = 10^-3 Hz [SOURCE: Chen et al. model via Sun, Zhou & Kang 2021]
+4. Frequency saturation below f_crit (a function of K_max, R and yield strength)
 5. Crack dormancy criterion Stage I → Stage II [SOURCE: Zhao et al. 2017]
 6. 3D semi-elliptical crack shape (a, c coupled ODEs) [SOURCE: Newman-Raju 1981]
 7. Residual stress K_I contribution [SOURCE: BS 7910 Annex Q]
 8. Microstructure-dependent properties [SOURCE: Beavers et al. 2001]
-9. Model structural uncertainty term [SOURCE: Sun, Zhou & Kang 2021 COV=61.2%]
+9. Model error of the growth law [SOURCE: Sun, Zhou & Kang 2021 COV=61.2%]
 """
 import numpy as np
 from src.constants import (
     PIPE_OD, PIPE_WT, P_OP_BAR, STEEL_SMYS, STEEL_UTS,
     K_IH_BASE_MPa, K_IC_AIR, A_CRIT_FRAC,
     C_H_CRIT_STAGEII,
-    SIGMA_RES_M_FRAC, SIGMA_RES_B_FRAC,
+    SIGMA_RES_M_FRAC, SIGMA_RES_B_FRAC, XING_C0,
 )
 from src.pressure_spectrum import (
-    da_dN_Chen_Xing, da_dt_variable_amplitude, PressureSpectrum, F_INT_UNDERLOAD
+    da_dt_variable_amplitude, PressureSpectrum, F_INT_UNDERLOAD
 )
 from src.microstructure import get_zone_properties
 
@@ -243,7 +243,7 @@ def crack_is_dormant(a_m: float, c_m: float, C_H_tip: float,
 
 def advance_crack(a0_m: float, c0_m: float,
                   spectrum: PressureSpectrum,
-                  C_H_bulk: float,
+                  h_ratio: float = XING_C0,
                   microstructure_factor: float = 1.0,
                   model_error: float = 1.0,
                   dormancy_factor: float = 1.0,
@@ -269,14 +269,14 @@ def advance_crack(a0_m: float, c0_m: float,
     """
     def rates(a, c):
         da = da_dt_variable_amplitude(
-            a, spectrum, C_H_bulk,
+            a, spectrum, c0=h_ratio,
             K_I_func=lambda am, P: K_I_deeppoint(am, c, P)
                       + (K_I_residual(am) if in_haz else 0.0),
             delta_K_func=lambda am, P, R: delta_K(am, c, P, R),
             microstructure_factor=microstructure_factor, model_error=model_error,
             interaction_factor=interaction_factor, spectrum_type=spectrum.type)
         dc = da_dt_variable_amplitude(
-            a, spectrum, C_H_bulk,
+            a, spectrum, c0=h_ratio,
             K_I_func=lambda am, P: K_I_surfacepoint(am, c, P),
             delta_K_func=lambda am, P, R: delta_K_surface(am, c, P, R),
             microstructure_factor=microstructure_factor, model_error=model_error,
@@ -310,7 +310,7 @@ def advance_crack(a0_m: float, c0_m: float,
 
 def crack_shape_evolution(a0_m: float, c0_m: float,
                            spectrum: PressureSpectrum,
-                           C_H_bulk: float,
+                           h_ratio: float = XING_C0,
                            K_I_func=None, delta_K_func=None,
                            microstructure_factor: float = 1.0,
                            model_error: float = 1.0,
@@ -324,7 +324,7 @@ def crack_shape_evolution(a0_m: float, c0_m: float,
 
     Returns: (a_new [m], c_new [m])
     """
-    a, c, _ = advance_crack(a0_m, c0_m, spectrum, C_H_bulk,
+    a, c, _ = advance_crack(a0_m, c0_m, spectrum, h_ratio,
                             microstructure_factor=microstructure_factor,
                             model_error=model_error,
                             dormancy_factor=dormancy_factor,
@@ -348,7 +348,6 @@ def integrate_full(a0_m: float, c0_m: float,
     props = get_zone_properties(zone)
     K_IH  = props['K_IH']
     f_micro = props['da_dt_factor']
-    C_H_bulk = props['C_H_bulk']
 
     dt_s = t_end_yr * SEC_PER_YR / n_steps
     t_arr   = np.zeros(n_steps + 1)
@@ -383,7 +382,7 @@ def integrate_full(a0_m: float, c0_m: float,
             v_arr[k] = 0.0
         else:
             v_arr[k] = da_dt_variable_amplitude(
-                a, spectrum, C_H_bulk,
+                a, spectrum,
                 # Residual stress raises the mean SIF (K_max), so in the HAZ it
                 # accelerates growth — consistent with how it enters K_I_total.
                 # ΔK stays residual-free (the weld residual field is static).
@@ -399,7 +398,7 @@ def integrate_full(a0_m: float, c0_m: float,
             # Stage-I dormant cracks advance at 10% of the Stage-II rate [ASSUMED];
             # the same VA rate law (v_arr above) advances the geometry.
             dormancy_factor = 0.10 if dormant_arr[k] else 1.0
-            a, c, t_event = advance_crack(a, c, spectrum, C_H_bulk,
+            a, c, t_event = advance_crack(a, c, spectrum,
                                           microstructure_factor=f_micro,
                                           model_error=model_error,
                                           dormancy_factor=dormancy_factor,

@@ -1,5 +1,7 @@
-"""The measured rows match Sun, Zhou & Kang (2021) and the comparison script runs.
-Agreement between model and measurement is deliberately not asserted."""
+"""The measured rows match Sun, Zhou & Kang (2021), the growth law reproduces the
+statistics that article reports for it on those rows, and the script runs."""
+import pytest
+
 from validation import measured_comparison as mc
 
 
@@ -18,6 +20,21 @@ def test_rows_match_the_paper():
     r = rows[14]
     assert (r["crack_id"], r["period"], r["a0_mm"], r["af_mm"], r["length_mm"],
             r["rate_1e-8_mm_s"]) == ("1-9-2", "V", 2.73, 5.93, 37, 2.3)
+
+
+def test_reproduces_the_article_statistics():
+    """Table 5 (ZX-HEDE): observed/predicted mean 1.06, COV 61.2 %. Table 6: the
+    mean for six other values of D, Omega and c0. The means are reproduced to the
+    printed digits. The COV is independent of every constant below f_crit and
+    depends on K_max per row, which the article averages over depths it does not
+    publish, so it is held to 3 points."""
+    z = mc.compare()["z"]
+    assert z["mean"] == pytest.approx(1.06, abs=0.01)
+    assert z["cov"] == pytest.approx(0.612, abs=0.03)
+    for law, mean in ((dict(D=2.7e-11), 1.46), (dict(D=2.0e-10), 1.20),
+                      (dict(omega=3.818e-30), 0.29), (dict(omega=4.317e-30), 0.23),
+                      (dict(c0=2.0e-6), 0.74), (dict(c0=5.0e-4), 0.25)):
+        assert mc.compare(**law)["z"]["mean"] == pytest.approx(mean, abs=0.01), law
 
 
 def test_script_runs(tmp_path, capsys):

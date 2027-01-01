@@ -13,14 +13,14 @@ os.makedirs("assets/figures", exist_ok=True); os.makedirs("assets/animations", e
 
 print("="*72)
 print("ICS2 WEEK 10 — NNpHSCC FULL PHYSICS")
-print("Chen-Sutherby-Xing | VA Spectrum | Dormancy | POD | Model Error | Bayes")
+print("Xing HEDE law | VA Spectrum | Dormancy | POD | Model Error | Bayes")
 print("Regulatory hook: PHMSA §192.611(a)(4) eff. March 16, 2026")
 print("="*72); t_wall = time.time()
 
 # [1] Benchmarks
 print("\n[1/10] Verification checks...")
 import validation.benchmarks as bm
-bm.benchmark_chen_sutherby_combined(); bm.benchmark_K_I_flat_plate()
+bm.benchmark_xing_hede_hand_value(); bm.benchmark_K_I_flat_plate()
 bm.benchmark_faraday(); bm.benchmark_pod_weibull()
 bm.benchmark_model_error_moments(); bm.benchmark_hoop_stress()
 
@@ -121,7 +121,7 @@ print(f"\n{'='*72}")
 print(f"Complete in {time.time()-t_wall:.0f}s")
 n_figs = len(os.listdir("assets/figures"))
 print(f"Panels: {n_figs} | Tests: run `pytest tests/ -q`")
-print(f"Key mechanisms: Chen-Sutherby-Xing | VA Type I | Dormancy | POD | ε_model | Bayes")
+print(f"Key mechanisms: Xing HEDE law | VA Type I | Dormancy | POD | ε_model | Bayes")
 print(f"{'='*72}")
 
 # ── Extended physics blocks (CP curve, H2 blend, RBI optimizer) ─────────────────────────────────────────────────

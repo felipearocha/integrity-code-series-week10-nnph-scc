@@ -154,7 +154,7 @@
   <ol>
     <li><a href="#pdes">Coupled PDEs</a></li>
     <li><a href="#fracture">Fracture Mechanics (Newman–Raju + residual stress)</a></li>
-    <li><a href="#growth">NNpHSCC Crack Growth (Chen–Sutherby–Xing)</a></li>
+    <li><a href="#growth">NNpHSCC Crack Growth (HEDE component of Xing's model)</a></li>
     <li><a href="#dormancy">Crack Dormancy &amp; Coalescence</a></li>
     <li><a href="#chemistry">Crack-Tip Chemistry (Turnbull)</a></li>
     <li><a href="#cp">Cathodic Protection &amp; H Entry</a></li>
@@ -219,15 +219,15 @@ C_L(r_{\text{inner}},t) \;=\; C_H(E_{\text{pipe}},\,\text{pH})\quad\text{(Langmu
 \left.\frac{\partial C_L}{\partial r}\right|_{r_{\text{outer}}} = 0\quad\text{(Devanathan no-flux)}
 $$
 <p class="src">ASSUMED: $D_{H,0}$ = 1.0&times;10⁻⁸ m²/s, $E_a$ = 4 kJ/mol (Kiuchi &amp; McLellan 1983 give 7.23&times;10⁻⁸ m²/s and 5.69 kJ/mol up to 80 °C). SOURCE: Turnbull (1996) on grain-boundary trap density; San Marchi (2012) on $K_{\text{trap}}$.</p>
-<p>Code: <span class="code-ref">src/hydrogen_diffusion.py → D_H, D_eff, run_H_diffusion</span>; discretised via Crank–Nicolson scheme. Standalone module: the crack-growth pipeline uses the surface value from <span class="code-ref">C_H_surface_from_potential</span> and does not call this solver.</p>
+<p>Code: <span class="code-ref">src/hydrogen_diffusion.py → D_H, D_eff, run_H_diffusion</span>; discretised via Crank–Nicolson scheme. Standalone module: the crack-growth pipeline does not call this solver; the surface value from <span class="code-ref">C_H_surface_from_potential</span> feeds only the dormancy test.</p>
 </div>
 
-<h3>1.3 Chen–Sutherby–Xing crack growth PDE</h3>
+<h3>1.3 Crack growth ODEs</h3>
 <div class="eq-card">
 The crack-depth time evolution is governed by the coupled EDOs (Newman–Raju 3D semi-elliptical crack):
 $$
-\frac{da}{dt} \;=\; v_{\text{NNpHSCC}}\!\bigl(K_A,\,\Delta K_A,\,f,\,C_H\bigr),\qquad
-\frac{dc}{dt} \;=\; v_{\text{NNpHSCC}}\!\bigl(K_C,\,\Delta K_C,\,f,\,C_H\bigr)
+\frac{da}{dt} \;=\; v_{\text{NNpHSCC}}\!\bigl(K_A,\,\Delta K_A,\,f\bigr),\qquad
+\frac{dc}{dt} \;=\; v_{\text{NNpHSCC}}\!\bigl(K_C,\,\Delta K_C,\,f\bigr)
 $$
 See <a href="#growth">Section 3</a> for the explicit form of $v_{\text{NNpHSCC}}$.
 </div>
@@ -289,23 +289,20 @@ $$
 </div>
 
 <!-- ─────────────────────────────────────────────────────────── -->
-<h2 id="growth">3. NNpHSCC Crack Growth — Chen–Sutherby–Xing</h2>
+<h2 id="growth">3. NNpHSCC Crack Growth — HEDE component of Xing's model</h2>
 
-<h3>3.1 Combined parameter — per-cycle growth</h3>
+<h3>3.1 Per-cycle growth</h3>
 <div class="eq-card">
 $$
-\frac{da}{dN} \;=\; A_{\text{CF}}\,\bigl(K_{\max}\,\Delta K^{\,2}\,f_{\text{eff}}^{-0.1}\bigr)^{n}\;\Phi_{\text{HE}}(C_H)
+\frac{da}{dN} \;=\; \left[\frac{4(1+\nu)\,\Omega}{3\pi\,k_B T\sqrt{2\pi}\,\ln(1/c_0)}\right]^{2}\frac{1+R}{1-R}\,\Delta K^{2}\times
+\begin{cases}(f/f_{\text{crit}})^{-\gamma}, & f > f_{\text{crit}}\\ 1, & f \le f_{\text{crit}}\end{cases}
 $$
 $$
-f_{\text{eff}} \;=\; \max\!\bigl(f,\;f_{\text{crit}}\bigr),\qquad f_{\text{crit}} = 10^{-3}\;\text{Hz}
+f_{\text{crit}} = \frac{(1+\nu)\,\Omega D\,(K_{\max}+K_{\min})\,\bigl(r_p^{-1/2}-R_{eq}^{-1/2}\bigr)}{\pi\,(R_{eq}-r_p)^{2}\,k_B T\,3\sqrt{2\pi}},\qquad
+r_p=\frac{1}{6\pi}\Bigl(\frac{K_{\max}}{\sigma_y}\Bigr)^{2},\qquad R_{eq}=r_p+0.13\ \text{mm}
 $$
-HEDE multiplier (Xing model):
-$$
-\Phi_{\text{HE}}(C_H) \;=\; \Bigl(\tfrac{C_H^{\,\text{bulk}}}{C_H^{\,\text{ref}}}\Bigr)^{n_{\text{HE}}},
-\qquad n_{\text{HE}} = 0.88
-$$
-<p class="src">SOURCE: Chen &amp; Sutherby (2007); Xing model via Sun, Zhou &amp; Kang (2021) JIPR; $f_{\text{crit}}$ as suggested there for the model of Chen et al.</p>
-<p>Constants: <span class="code-ref">A_CF_BASE=4.0×10⁻¹⁴, N_CF=2.0, N_HE_XING=0.88, F_CRIT_HZ=1.0×10⁻³</span>.</p>
+<p class="src">SOURCE: Sun, Zhou &amp; Kang (2021), Eqs. (6), (7) and Table 4, doi:10.1186/s43065-021-00042-1. $\nu$ = 0.3 and $T$ = 293.15 K are not printed there ($T$ [ASSUMED], reproduces Table 6).</p>
+<p>Constants: <span class="code-ref">XING_D=1.7×10⁻⁹, XING_OMEGA=2.0×10⁻³⁰, XING_C0=0.16×10⁻⁶, XING_GAMMA=0.1, XING_R_SUPPLY=1.3×10⁻⁴, XING_T_K=293.15</span>. Code: <span class="code-ref">src/pressure_spectrum.py → da_dN_Xing_HEDE, f_crit</span>.</p>
 </div>
 
 <h3>3.2 Variable amplitude loading (Type I underload)</h3>
@@ -314,7 +311,7 @@ $$
 \frac{da}{dt} \;=\; f_{\text{major}}\,\Bigl(\tfrac{da}{dN}\Bigr)_{\text{major}}
 \;+\; f_{\text{minor}}\,\Bigl(\tfrac{da}{dN}\Bigr)_{\text{minor}}\,F_{\text{INT}}
 $$
-$F_{\text{INT}} = 10$ <strong>[ASSUMED]</strong> for Type I underload. The underload-interaction effect is described qualitatively by Chen (2007); the exact multiplier used here is an assumed value from a secondary source and is <strong>not</strong> read from that journal. Downstream of compressor stations, this term produces ~10× the CGR of mid-pipe constant-amplitude loading.
+$F_{\text{INT}} = 10$ <strong>[ASSUMED]</strong> for Type I underload. The underload-interaction effect is described qualitatively by Chen (2007); the exact multiplier used here is an assumed value from a secondary source and is <strong>not</strong> read from that journal. With it, the Type I rate in this model is about 23 times the Type II (constant amplitude) rate; no measurement here tests that.
 <p>Code: <span class="code-ref">src/pressure_spectrum.py → da_dt_variable_amplitude</span>.</p>
 </div>
 
@@ -324,7 +321,7 @@ $$
 \left(\tfrac{da}{dt}\right)_{\!\text{real}} \;=\; \left(\tfrac{da}{dt}\right)_{\!\text{model}}\!\!\cdot\,\varepsilon_{\text{model}},\qquad
 \varepsilon_{\text{model}} \sim \operatorname{LogNormal}(\mu=1.06,\;\mathrm{COV}=61.2\%)
 $$
-<p class="src">SOURCE: Sun, Zhou &amp; Kang (2021) <em>JIPR</em> — scatter of the HEDE component of Xing's model on 39 measured rates. It is not the error of the law above, which over-predicts the same rates by three to four orders of magnitude.</p>
+<p class="src">SOURCE: Sun, Zhou &amp; Kang (2021) <em>JIPR</em> — scatter of the HEDE component of Xing's model on 39 measured rates. That is the law above; the rates are constant-amplitude periods on X52 and do not test underload interaction, X65, heat-affected zones or field loading.</p>
 <p>Code: <span class="code-ref">src/model_uncertainty.py</span>; constants <span class="code-ref">MODEL_ERROR_MEAN=1.06, MODEL_ERROR_COV=0.612</span>.</p>
 </div>
 
@@ -602,7 +599,7 @@ $$
 </div>
 
 <footer>
-  Integrity Code Series — Week 10 · Felipe Rocha · 228 / 228 tests passing · Audit-chained outputs<br>
+  Integrity Code Series — Week 10 · Felipe Rocha · 229 / 229 tests passing · Audit-chained outputs<br>
   Open the panels in <code>assets/figures/</code> for visual results.
 </footer>
 

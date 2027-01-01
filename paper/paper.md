@@ -32,9 +32,8 @@ is a Python framework that resolves the problem end-to-end as a coupled physical
 system: potential-dependent cathodic hydrogen entry at the pipe surface, an
 Oriani–Fick hydrogen-diffusion module with trap-corrected effective diffusivity
 (standalone, not called by the crack-growth pipeline), and the
-Chen–Sutherby–Xing combined-parameter crack-growth law with frequency saturation
-and Type-I underload variable-amplitude interaction
-[@chen_sutherby_2007; @sun_zhou_kang_2021]. Crack geometry evolves as a
+HEDE component of Xing's crack-growth model with frequency saturation
+[@sun_zhou_kang_2021] and an assumed Type-I underload variable-amplitude interaction. Crack geometry evolves as a
 Newman–Raju semi-elliptical surface flaw integrating two coupled ODEs for the
 deepest and surface points [@newman_raju_1981]. Residual stress at the heat-affected
 zone follows BS 7910:2019 Annex Q, and adjacent flaws are merged using the
@@ -60,8 +59,7 @@ in-service leak or rupture due to cracking on the segment or on similar pipe wit
 alternative can be used. The 2018 Prince George (BC)
 914 mm rupture and the 2015 Unityville (PA) 609 mm rupture were both attributed
 to NNpHSCC, and both occurred downstream of compressor stations where pressure
-spectra produce exactly the variable-amplitude underload conditions captured by
-the Chen–Sutherby model [@sun_zhou_kang_2021]. Operators evaluating crack threats
+spectra contain variable-amplitude underload cycles. Operators evaluating crack threats
 on such segments need a transparent physics-based tool that (i) implements a
 mechanistic crack-growth law rather than a calibrated Paris
 fit, (ii) propagates the model error of crack-growth laws to the integrity
@@ -93,10 +91,13 @@ compose into an end-to-end integrity model.
 
 # Validation status
 
-The crack-growth law is not validated: run on the 39 full-scale rates reported by
-@sun_zhou_kang_2021 it over-predicts them by three to four orders of magnitude
-(`validation/measured_comparison.py`). The sampled COV = 61.2 % is the scatter that
-those authors report for a different model.
+On the 39 full-scale X52 rates reported by @sun_zhou_kang_2021, the growth law gives
+observed/predicted mean 1.06 and COV 63.7 %, against 1.06 and 61.2 % reported by those authors for
+the same model (`validation/measured_comparison.py`). That evaluation is theirs; the law was not
+fitted here. It is high on one specimen and low on the other (median predicted/measured 1.82 and
+0.73) and falls faster with R than the measurements do. The rates are constant-amplitude periods on X52 at 4.2e-4 to 1.1e-3 Hz. Underload
+interaction, which dominates the predicted pipeline rate, X65 and heat-affected zones, field
+loading, coalescence and the potential dependence are not validated.
 
 # Acknowledgements
 
