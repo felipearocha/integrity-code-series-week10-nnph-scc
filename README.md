@@ -50,7 +50,7 @@ From `python run_all.py` (seed 42). The inputs are the nominal and `[ASSUMED]` v
 | Bayesian update, two detections | $a_0$ P50 0.826 mm to 1.282 mm, ESS 1000, 723, 400 |
 | Crack growth rate vs potential | 1.0x at -750 mV, 2.0x at -850 mV, 5.0x at free corrosion |
 | $K_{IH}$ at 10% / 30% / 100% H₂ | 14.2 / 10.0 / 5.5 MPa√m |
-| Re-inspection interval $T^{*}$ | 0.4 yr, set by the assumed 1% limit and not by CoF (first failure in the 30-crack colony) |
+| Re-inspection interval $T^{*}$ | 0.4 yr, set by the assumed 1% limit and not by CoF (first failure in the 30-crack colony; below the 0.5 yr lower bound of the cost search) |
 
 Monte Carlo sensitivity and crack depth distribution:
 
@@ -218,6 +218,8 @@ are expected across matplotlib versions and fonts.
   0.2% of the wall (Heun) and stops where the flaw first meets the limit state. The Monte Carlo
   depths at 10.16 mm are failed samples held at the leak depth, not grown depths, and the
   Spearman $\rho$ and the surrogate are fitted to that truncated depth.
+- **Monte Carlo time step.** Dormancy is held over each output step. With N = 2,000, PoF is 0.180,
+  0.183 and 0.183 with 20, 80 and 320 output points; the table uses 20.
 - **Archived release.** The Zenodo v1.0.1 archive predates the physics corrections in the
   [changelog](CHANGELOG.md).
 
