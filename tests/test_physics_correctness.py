@@ -209,3 +209,11 @@ def test_merged_flaw_spans_both_cracks():
         _, c_m, x_m = bs7910_coalescence_check(
             np.array([3.0, 3.0]), np.array(c), np.array(x))
         assert (x_m[0], c_m[0]) == pytest.approx(want)
+
+
+def test_colony_failure_time_does_not_depend_on_output_spacing():
+    """The physics is the same; only the number of stored points differs."""
+    from src.crack_colony import simulate_colony
+    t_first = [simulate_colony(post_ILI=False, n_cracks=30, t_end_yr=2.0,
+                               n_t=n_t)["fracture_times"].min() for n_t in (3, 101)]
+    assert t_first[0] == pytest.approx(t_first[1], abs=0.03)
