@@ -3,7 +3,7 @@
 [![CI](https://github.com/felipearocha/integrity-code-series-week10-nnph-scc/actions/workflows/ci.yml/badge.svg)](https://github.com/felipearocha/integrity-code-series-week10-nnph-scc/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/downloads/)
-[![Tests: 221 passing](https://img.shields.io/badge/tests-226%20passing-brightgreen.svg)](tests)
+[![Tests: 228 passing](https://img.shields.io/badge/tests-228%20passing-brightgreen.svg)](tests)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.20172241.svg)](https://doi.org/10.5281/zenodo.20172241)
 
 **Author:** Felipe Rocha — Independent Researcher
@@ -30,13 +30,16 @@ background for evaluating that threat; it is not a compliance determination.
 
 **Key finding from v2:** the HEDE component of Xing's model, the most accurate of the models
 reviewed by Sun, Zhou & Kang (2021), still has COV = 61.2% against 39 crack growth rates from
-full-scale tests. This package incorporates that model structural uncertainty as a sampled
-variable — not a footnote.
+full-scale tests. This package samples that scatter as its model error. It is the scatter of a
+different equation: the crack growth law used here, run on the same 39 rates, over-predicts them
+by three to four orders of magnitude (see [Comparison with measurements](#comparison-with-measurements)).
 
 ## Results
 
 From `python run_all.py` (seed 42). The inputs are the nominal and `[ASSUMED]` values in
 `src/constants.py`, so these numbers illustrate the model and do not describe a real pipeline.
+Read them with the [measured comparison](#comparison-with-measurements): the rate law is not
+validated.
 
 | Output | Value |
 |---|---|
@@ -178,6 +181,52 @@ $T$ is the interval [yr], $C_{\mathrm{insp}}$ and CoF are costs [USD/km], and
 $T_{\mathrm{PoF\,lim}}$ is the time when PoF reaches the assumed 1% limit. The result is also
 checked against the seven-year reassessment cap in 49 CFR 192 subpart O.
 
+## Comparison with measurements
+
+`python -m validation.measured_comparison` runs the rate law, unchanged, on 39 crack growth rates
+measured by CanmetMATERIALS on two full-scale X52 pipes (OD 610 mm, wall 6.4 mm) in near-neutral
+pH soil, as published by Sun, Zhou & Kang (2021, [doi:10.1186/s43065-021-00042-1](https://doi.org/10.1186/s43065-021-00042-1),
+CC BY 4.0). The rows are in [`validation/measured/`](validation/measured). **The comparison fails:
+the law is not validated and should not be used to predict growth rates.**
+
+![Predicted against measured crack growth rate, log scales: every prediction lies far above the equal line, by a factor of 50 to 90,000](validation/measured/sun2021_x52_fullscale.png)
+
+Ratio of predicted to measured rate, n = 39:
+
+| Zone | Depth used | Median | Mean | Min | Max | COV | Std. dev. of log10 | Within a factor of 2 |
+|---|---|---|---|---|---|---|---|---|
+| `vintage_x52` | initial | 10,400 | 15,400 | 178 | 73,600 | 1.08 | 0.73 | 0% |
+| `vintage_x52` | final | 13,400 | 19,100 | 221 | 85,500 | 1.04 | 0.70 | 0% |
+| `base` (sensitivity) | initial | 3,200 | 5,500 | 53 | 21,900 | 1.10 | 0.76 | 0% |
+| `base` (sensitivity) | final | 6,100 | 10,000 | 66 | 44,400 | 1.18 | 0.80 | 0% |
+
+- **What is covered:** the per-cycle law (K_max ΔK² f^-0.1)^n with the hydrogen and zone factors,
+  and the Newman-Raju deepest-point K, for one constant-amplitude cycle per test period with
+  da/dt = f da/dN and f = 1/(t1 + t2), as Sun et al. convert it (t2 is a hold that the law does
+  not model).
+- **Inputs:** maximum hoop stress and R per test period, crack length, and yield strength 421 MPa
+  from the paper. The paper gives each crack depth only at the start and end of the whole test, so
+  each rate is predicted at both. Two cracks (1-9-1, 1-9-2) grew mostly in period VII, after the
+  periods used here for them, so their initial depth is the relevant one.
+- **Zone:** `vintage_x52` is the model's X52 zone. Its factors, and those of `base`, are assumed
+  values. No crack met the model's dormancy test (K_max below K_IH). In 8 of the `vintage_x52`
+  rows at initial depth (14 at final depth) da/dN sits on the 1 mm/cycle cap, so those ratios are
+  lower bounds.
+- **Independence:** the 39 rates come from 21 cracks, 2 pipes and 5 combinations of stress and R.
+- **Dependence on R:** between R = 0.53 and R = 0.80 at the same maximum stress the predicted median
+  rate changes 25 times and the measured median does not fall. Sun et al. report the same problem
+  for other laws with ΔK to the fourth power.
+- Nothing was fitted to these rates. `A_CF_BASE` was set to an assumed field rate of 0.3 mm/yr
+  under a lower hoop stress and much lower frequencies.
+
+Not validated:
+
+- the rate law itself (this comparison is evidence against it);
+- underload interaction (`F_INT`), residual stress in the HAZ, crack shape evolution, coalescence,
+  dormancy, and the dependence on potential, pH and H₂ blending;
+- the Monte Carlo PoF, the Bayesian update and the inspection interval, which all inherit the law;
+- any X65 data: the pipes tested here are X52.
+
 ## Quick Start
 
 ```bash
@@ -186,9 +235,10 @@ git clone https://github.com/felipearocha/integrity-code-series-week10-nnph-scc.
 cd integrity-code-series-week10-nnph-scc
 pip install -e .[dev]
 
-# Validate
-pytest tests/ -q                          # 226 tests
+# Verify (code against its own equations)
+pytest tests/ -q                          # 228 tests
 python -m validation.benchmarks           # textbook constants
+python -m validation.measured_comparison  # rate law against measured rates
 
 # Reproduce all panels + audit-chained outputs
 python run_all.py
@@ -213,7 +263,8 @@ are expected across matplotlib versions and fonts.
 - **Standards.** API 579-1 and BS 7910 were not checked against the standards themselves. The FAD
   curve comes from a published paper that quotes API 579-1. The B31.12 factor `HDF_B31_12` = 0.54
   is unverified.
-- **Not validated against field data.** Growth is calibrated to one rate, 0.3 mm/yr at a = 2 mm.
+- **Not validated.** Growth is calibrated to one assumed rate, 0.3 mm/yr at a = 2 mm, and
+  over-predicts the measured full-scale rates by three to four orders of magnitude.
 - **Failed samples stop at their failure depth.** Growth is integrated in sub-steps of at most
   0.2% of the wall (Heun) and stops where the flaw first meets the limit state. The Monte Carlo
   depths at 10.16 mm are failed samples held at the leak depth, not grown depths, and the
@@ -252,11 +303,11 @@ integrity-code-series-week10-nnph-scc/
 │   ├── cp_optimization.py        Non-monotonic CP curve
 │   ├── h2_blending.py            H2 blend K_IH degradation
 │   └── inspection_optimizer.py   Re-inspection interval
-├── validation/benchmarks.py      Analytical benchmarks
+├── validation/benchmarks.py      Analytical checks and measured comparison
 ├── visualization/
 │   ├── plot_all.py               6 core panels + colony GIF generator
 │   └── plot_advanced.py          3 extended panels (CP, H2, inspection optimizer)
-├── tests/                        226 tests (test_week10.py + test_physics_correctness.py)
+├── tests/                        228 tests
 ├── assets/figures/               9 panels (300 DPI)
 ├── assets/animations/            Crack colony GIF
 └── assets/audit_chain.json

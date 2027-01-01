@@ -1,4 +1,4 @@
-"""Validation benchmarks for Week 10."""
+"""Verification checks for Week 10: the code against known values and its own equations."""
 import numpy as np, sys, os
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from src.constants import PIPE_OD, PIPE_WT, STEEL_SMYS, P_OP_BAR, D_H_LATTICE, FARADAY, STEEL_M, STEEL_N, STEEL_RHO

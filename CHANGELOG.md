@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Comparison with measurements.** The rate law run unchanged on the 39 full-scale X52 rates of Sun, Zhou & Kang (2021): median predicted/measured 10,400 (`vintage_x52`) and 3,200 (`base`), none within a factor of 2. The law is reported as not validated.
+- The 61.2 % COV is now described as the scatter of another model (HEDE component of Xing's), not of this law. Tests: 228.
+
 ### Fixed (model) - colony, inspection interval, solvers
 - **Coalescence geometry.** A merged flaw now spans both cracks end to end; before, its centre was the mean of the two centres and a contained crack could shorten it. 25-crack colony: 19 -> 17 merges, damage fraction 0.880 -> 0.840.
 - **Colony time step.** Coalescence and dormancy were applied only at output times, so the first failure of the 30-crack colony moved from 1.06 yr (30 points) to 0.38 yr (1200 points). The colony now advances in steps of at most 0.02 yr.

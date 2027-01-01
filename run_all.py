@@ -18,7 +18,7 @@ print("Regulatory hook: PHMSA §192.611(a)(4) eff. March 16, 2026")
 print("="*72); t_wall = time.time()
 
 # [1] Benchmarks
-print("\n[1/10] Validation benchmarks...")
+print("\n[1/10] Verification checks...")
 import validation.benchmarks as bm
 bm.benchmark_chen_sutherby_combined(); bm.benchmark_K_I_flat_plate()
 bm.benchmark_faraday(); bm.benchmark_pod_weibull()

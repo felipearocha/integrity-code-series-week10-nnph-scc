@@ -92,7 +92,8 @@ POD_A90_MM   = 4.0          # mm: depth at which POD = 90% [ASSUMED EMAT modern 
 POD_WEIBULL_K = 2.0         # Weibull shape [ASSUMED]
 
 # ── Model structural uncertainty ─────────────────────────────────────────
-# [SOURCE: Sun, Zhou & Kang 2021 — Xing model COV = 61.2% on 39 full-scale tests]
+# [SOURCE: Sun, Zhou & Kang 2021 Table 5 — observed/predicted, HEDE component of Xing's
+#  model, 39 rates. Not the error of this repo's law: see validation/measured_comparison.py]
 MODEL_ERROR_COV = 0.612      # COV of observed/predicted ratio
 MODEL_ERROR_MEAN = 1.06      # mean of observed/predicted ratio (slight non-conservatism)
 
