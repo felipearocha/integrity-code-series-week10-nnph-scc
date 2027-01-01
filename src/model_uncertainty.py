@@ -1,8 +1,10 @@
 """
 Model structural uncertainty for NNpHSCC crack growth predictions.
 
-[SOURCE: Sun, Zhou & Kang 2021 JIPR — validated against 39 full-scale CanmetMATERIALS tests]
-Best available model (Xing HEDE): mean ratio = 1.06, COV = 61.2%
+[SOURCE: Sun, Zhou & Kang 2021 JIPR, Table 5 — 39 rates from CanmetMATERIALS full-scale tests]
+HEDE component of Xing's model: mean observed/predicted = 1.06, COV = 61.2%.
+That is not the law in this repo, whose measured error is far larger
+(validation/measured_comparison.py).
 => ε_model ~ LogNormal(μ_ln, σ_ln) with:
    μ_ln = ln(1.06) - 0.5 × σ_ln²
    σ_ln = sqrt(ln(1 + 0.612²)) = 0.564

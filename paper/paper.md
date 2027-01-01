@@ -62,9 +62,9 @@ alternative can be used. The 2018 Prince George (BC)
 to NNpHSCC, and both occurred downstream of compressor stations where pressure
 spectra produce exactly the variable-amplitude underload conditions captured by
 the Chen–Sutherby model [@sun_zhou_kang_2021]. Operators evaluating crack threats
-on such segments need a transparent physics-based tool that (i) implements the most
-predictive crack-growth law currently available rather than a calibrated Paris
-fit, (ii) propagates the substantial epistemic error of that law to the integrity
+on such segments need a transparent physics-based tool that (i) implements a
+mechanistic crack-growth law rather than a calibrated Paris
+fit, (ii) propagates the model error of crack-growth laws to the integrity
 decision, and (iii) supports Bayesian re-inspection planning under the resulting
 posterior distribution.
 
@@ -90,6 +90,13 @@ in corrosion and fracture mechanics can use the LaTeX equation reference in
 `docs/equations.html`, the analytical benchmarks in `validation/benchmarks.py`, and
 the unit tests as a worked example of how BS 7910:2019 and API 579-1 methods
 compose into an end-to-end integrity model.
+
+# Validation status
+
+The crack-growth law is not validated: run on the 39 full-scale rates reported by
+@sun_zhou_kang_2021 it over-predicts them by three to four orders of magnitude
+(`validation/measured_comparison.py`). The sampled COV = 61.2 % is the scatter that
+those authors report for a different model.
 
 # Acknowledgements
 
