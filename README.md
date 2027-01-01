@@ -3,7 +3,7 @@
 [![CI](https://github.com/felipearocha/integrity-code-series-week10-nnph-scc/actions/workflows/ci.yml/badge.svg)](https://github.com/felipearocha/integrity-code-series-week10-nnph-scc/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/downloads/)
-[![Tests: 221 passing](https://img.shields.io/badge/tests-221%20passing-brightgreen.svg)](tests)
+[![Tests: 221 passing](https://img.shields.io/badge/tests-226%20passing-brightgreen.svg)](tests)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.20172241.svg)](https://doi.org/10.5281/zenodo.20172241)
 
 **Author:** Felipe Rocha — Independent Researcher
@@ -46,11 +46,11 @@ From `python run_all.py` (seed 42). The inputs are the nominal and `[ASSUMED]` v
 | Monte Carlo, N = 10,000, post-ILI | PoF = 0.1821 at 20 yr; every failure is a leak (80% of wall) |
 | Monte Carlo crack depth at 20 yr | P50 = 0.953 mm; P90 = P95 = 10.160 mm, the leak depth at which failed samples stop |
 | GBR surrogate | $R^2$ = 0.9149, MAE = 0.292 mm |
-| Colony, 25 cracks, one realisation | 25/25 dormant at start, 19 merges, damage fraction 0.880 at 20 yr |
+| Colony, 25 cracks, one realisation | 25/25 dormant at start, 17 merges, damage fraction 0.840 at 20 yr |
 | Bayesian update, two detections | $a_0$ P50 0.826 mm to 1.282 mm, ESS 1000, 723, 400 |
 | Crack growth rate vs potential | 1.0x at -750 mV, 2.0x at -850 mV, 5.0x at free corrosion |
 | $K_{IH}$ at 10% / 30% / 100% H₂ | 14.2 / 10.0 / 5.5 MPa√m |
-| Re-inspection interval $T^{*}$ | 0.9 yr, set by the assumed 1% limit and not by CoF |
+| Re-inspection interval $T^{*}$ | 0.4 yr, set by the assumed 1% limit and not by CoF (first failure in the 30-crack colony) |
 
 Monte Carlo sensitivity and crack depth distribution:
 
@@ -187,7 +187,7 @@ cd integrity-code-series-week10-nnph-scc
 pip install -e .[dev]
 
 # Validate
-pytest tests/ -q                          # 221 tests
+pytest tests/ -q                          # 226 tests
 python -m validation.benchmarks           # textbook constants
 
 # Reproduce all panels + audit-chained outputs
@@ -254,7 +254,7 @@ integrity-code-series-week10-nnph-scc/
 ├── visualization/
 │   ├── plot_all.py               6 core panels + colony GIF generator
 │   └── plot_advanced.py          3 extended panels (CP, H2, inspection optimizer)
-├── tests/                        221 tests (test_week10.py + test_physics_correctness.py)
+├── tests/                        226 tests (test_week10.py + test_physics_correctness.py)
 ├── assets/figures/               9 panels (300 DPI)
 ├── assets/animations/            Crack colony GIF
 └── assets/audit_chain.json

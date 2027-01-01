@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed (model) - colony, inspection interval, solvers
+- **Coalescence geometry.** A merged flaw now spans both cracks end to end; before, its centre was the mean of the two centres and a contained crack could shorten it. 25-crack colony: 19 -> 17 merges, damage fraction 0.880 -> 0.840.
+- **Colony time step.** Coalescence and dormancy were applied only at output times, so the first failure of the 30-crack colony moved from 1.06 yr (30 points) to 0.38 yr (1200 points). The colony now advances in steps of at most 0.02 yr.
+- **Re-inspection interval.** The PoF limit time was the first grid point above the crossing and `run_all.py` interpolated PoF between coarse output points. T* 0.9 -> 0.4 yr.
+- **Hydrogen diffusion (standalone solver).** The flux term lacked the cell width; 10-day outer-face concentration 1.6e-28 -> 0.87 of the entry value.
+- **Non-detection likelihood.** Now uses the same POD curve as the ILI model; P(not detected) at a90 0.368 -> 0.100.
+
 ### Fixed (docs/metadata) - repository audit
 - Corrected the `sun_zhou_kang_2021` reference against Crossref: Sun H., Zhou W., Kang J. (2021), "A review of crack growth models for near-neutral pH stress corrosion cracking on oil and gas pipelines", JIPR 2(1), art. 28, DOI 10.1186/s43065-021-00042-1. The previous title, initial and article number were wrong.
 - Corrected the description of 49 CFR 192.611(a)(4): it is an optional integrity-management alternative for eligible Class 3 segments, not an assessment requirement, and it excludes segments with a leak or rupture history due to cracking.
