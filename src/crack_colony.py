@@ -32,6 +32,13 @@ from src.constants import SOIL_PH, E_CP_V
 SEC_PER_YR = 365.25 * 24 * 3600
 
 
+def _merged_extent(xi, ci, xj, cj):
+    """Centre and half-length of the flaw spanning both cracks end to end."""
+    lo = min(xi - ci, xj - cj)
+    hi = max(xi + ci, xj + cj)
+    return 0.5 * (lo + hi), 0.5 * (hi - lo)
+
+
 def bs7910_coalescence_check(a_arr, c_arr, x_arr, t=PIPE_WT):
     """
     BS 7910:2019 coalescence rule: if two coplanar cracks are separated
@@ -51,8 +58,7 @@ def bs7910_coalescence_check(a_arr, c_arr, x_arr, t=PIPE_WT):
             for j in range(i+1, len(a)):
                 gap = abs(x[i] - x[j]) - c[i] - c[j]
                 if gap < min(a[i], a[j]):   # BS 7910 criterion
-                    x_new = 0.5*(x[i]+x[j])
-                    c_new = 0.5*(abs(x[i]-x[j]) + c[i] + c[j])
+                    x_new, c_new = _merged_extent(x[i], c[i], x[j], c[j])
                     a_new = max(a[i], a[j]) * 1.05  # slight increase for conservatism
                     a = np.delete(a, [i, j]); c = np.delete(c, [i, j]); x = np.delete(x, [i, j])
                     a = np.append(a, a_new); c = np.append(c, c_new); x = np.append(x, x_new)
@@ -78,8 +84,7 @@ def _coalesce_step(a, c, x, zone, eps, members):
             for j in range(i + 1, len(a)):
                 gap = abs(x[i] - x[j]) - c[i] - c[j]
                 if gap < min(a[i], a[j]):
-                    x_new = 0.5 * (x[i] + x[j])
-                    c_new = 0.5 * (abs(x[i] - x[j]) + c[i] + c[j])
+                    x_new, c_new = _merged_extent(x[i], c[i], x[j], c[j])
                     a_new = max(a[i], a[j])
                     z_new = 'haz' if (zone[i] == 'haz' or zone[j] == 'haz') else 'base'
                     e_new = max(eps[i], eps[j])

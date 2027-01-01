@@ -198,3 +198,14 @@ def test_not_detected_likelihood_uses_the_same_POD_as_the_ILI_model():
     """At a = a90 the POD is 0.90 by definition, so P(not detected) = 0.10."""
     from src.bayesian_update import likelihood_not_detected
     assert likelihood_not_detected(4.0, a90_mm=4.0) == pytest.approx(0.10)
+
+
+def test_merged_flaw_spans_both_cracks():
+    """Lengths in any unit. Side by side: ends -2..2 and 4..16 merge to -2..16
+    (centre 7, half 9). Contained: -10..10 and -1..3 stay -10..10."""
+    from src.crack_colony import bs7910_coalescence_check
+    for x, c, want in (([0.0, 10.0], [2.0, 6.0], (7.0, 9.0)),
+                       ([0.0, 1.0], [10.0, 2.0], (0.0, 10.0))):
+        _, c_m, x_m = bs7910_coalescence_check(
+            np.array([3.0, 3.0]), np.array(c), np.array(x))
+        assert (x_m[0], c_m[0]) == pytest.approx(want)
