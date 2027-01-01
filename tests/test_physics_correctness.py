@@ -192,3 +192,9 @@ def test_H_diffusion_matches_slab_series_solution():
     from src.hydrogen_diffusion import run_H_diffusion
     out = run_H_diffusion(0.02, 0.0, 10 * 86400, n_r=80, n_t=200)
     assert abs(out["C_final"][-1] / 0.02 - 0.868) < 0.02
+
+
+def test_not_detected_likelihood_uses_the_same_POD_as_the_ILI_model():
+    """At a = a90 the POD is 0.90 by definition, so P(not detected) = 0.10."""
+    from src.bayesian_update import likelihood_not_detected
+    assert likelihood_not_detected(4.0, a90_mm=4.0) == pytest.approx(0.10)

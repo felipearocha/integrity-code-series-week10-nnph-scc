@@ -14,6 +14,7 @@ for computational tractability.
 """
 import numpy as np
 from scipy.stats import norm
+from src.pod_ilicurve import prob_missed
 
 
 def likelihood_observation(a_obs_mm: float, a_pred_mm: float,
@@ -33,8 +34,7 @@ def likelihood_not_detected(a_pred_mm: float,
     Likelihood p(not detected | a_predicted) = 1 - POD(a_predicted).
     Used when ILI did NOT find a crack at a known location.
     """
-    pod = 1.0 - np.exp(-((a_pred_mm / a90_mm) ** k_weibull))
-    return float(1.0 - pod)
+    return prob_missed(a_pred_mm, a90=a90_mm, k_weibull=k_weibull)
 
 
 def bayesian_update_particles(particles_a0_mm: np.ndarray,
