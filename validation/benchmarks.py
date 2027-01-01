@@ -3,15 +3,14 @@ import numpy as np, sys, os
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from src.constants import PIPE_OD, PIPE_WT, STEEL_SMYS, P_OP_BAR, D_H_LATTICE, FARADAY, STEEL_M, STEEL_N, STEEL_RHO
 
-def benchmark_chen_sutherby_combined():
-    """Chen-Sutherby combined parameter: C = Kmax × ΔK² × f^-0.1 has correct units."""
-    from src.pressure_spectrum import combined_parameter
-    K=20.0; dK=8.0; f=1e-3
-    C = combined_parameter(K, dK, f)
-    assert C > 0 and np.isfinite(C)
-    C_expected = K * dK**2 * (f**(-0.1))
-    assert abs(C - C_expected) < 1e-10
-    print(f"Chen-Sutherby C = {C:.2f}  OK")
+def benchmark_xing_hede_hand_value():
+    """da/dN of Eq. (6) below f_crit: A^2 (1+R)/(1-R) dK^2, A = 6.951e-12 m^2/N
+    for nu = 0.3, Omega = 2e-30 m^3, T = 293.15 K, c0 = 0.16e-6. At R = 0.6 and
+    dK = 10 MPa m^0.5: 4.832e-23 * 4 * 1e14 = 1.933e-8 m/cycle."""
+    from src.pressure_spectrum import da_dN_Xing_HEDE
+    v = da_dN_Xing_HEDE(25.0, 10.0, 1e-6)
+    assert abs(v - 1.933e-8) / 1.933e-8 < 1e-3
+    print(f"Xing HEDE da/dN = {v:.3e} m/cycle  OK")
 
 def benchmark_K_I_flat_plate():
     """K_I for a=2mm: vs simplified Tada leading term (within 15%)."""
@@ -53,7 +52,7 @@ def benchmark_hoop_stress():
 
 if __name__=="__main__":
     print("="*60,"Week 10 BENCHMARKS","="*60)
-    benchmark_chen_sutherby_combined()
+    benchmark_xing_hede_hand_value()
     benchmark_K_I_flat_plate()
     benchmark_faraday()
     benchmark_pod_weibull()

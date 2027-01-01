@@ -139,9 +139,9 @@ def plot_h2_blending(out="assets/figures/panel_j_h2_blending.png"):
     K_IHs = [ZONE_PROPERTIES[z]['K_IH'] for z in zones]
     da_factors = [ZONE_PROPERTIES[z]['da_dt_factor'] for z in zones]
     zone_labels = ['Base metal\n(bainitic X65)', 'HAZ\n(ferrite-pearlite)',
-                   'Vintage X52\n(base metal)', 'Vintage X52\nERW seam weld']
+                   'Vintage X52\nERW seam weld', 'Vintage X52\n(base metal)']
 
-    colors_bar = [COLOR_TEAL, COLOR_NAVY, COLOR_STEEL, COLOR_RED]
+    colors_bar = [COLOR_TEAL, COLOR_NAVY, COLOR_RED, COLOR_STEEL]
     x_pos = np.arange(len(zones))
     bars = ax3.bar(x_pos, K_IHs, color=colors_bar, edgecolor='none', width=0.6)
     for bar, v, f in zip(bars, K_IHs, da_factors):

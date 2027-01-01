@@ -85,9 +85,11 @@ class TestFailureEventResolved:
     """
 
     def test_haz_fails_at_leak_depth_independent_of_output_step(self):
+        # A deep HAZ flaw: at the measured-rate law the 1.5 mm baseline no
+        # longer reaches the limit state within 20 yr.
         sp = PressureSpectrum("Type_I")
-        runs = [integrate_full(1.5e-3, 6e-3, sp, lambda t: _C_H_at_cp(), zone='haz',
-                               model_error=1.3, t_end_yr=20, n_steps=n) for n in (80, 800)]
+        runs = [integrate_full(8e-3, 32e-3, sp, lambda t: _C_H_at_cp(), zone='haz',
+                               model_error=1.5, t_end_yr=20, n_steps=n) for n in (80, 800)]
         leak = A_CRIT_FRAC * PIPE_WT
         for r in runs:
             assert r['a'][-1] == pytest.approx(leak, rel=1e-6), (
@@ -98,7 +100,7 @@ class TestFailureEventResolved:
 
     def test_monte_carlo_depths_stop_at_leak_criterion(self):
         from src.monte_carlo import run_monte_carlo
-        mc = run_monte_carlo(n_samples=300, n_t=20, seed=42, post_ILI=True)
+        mc = run_monte_carlo(n_samples=1000, n_t=20, seed=42, post_ILI=True)  # failures are under 1 %
         leak_mm = A_CRIT_FRAC * PIPE_WT * 1e3
         assert mc['pof_final'] > 0, "need failed samples to check the depth"
         assert mc['wall_loss'].max() <= leak_mm * (1 + 1e-6), (
@@ -128,21 +130,23 @@ class TestDormancyRegime:
             f"sub-mm cracks (K<<K_IH) must be dormant; got {np.mean(dormant):.0%}")
 
 
-class TestCalibrationPreserved:
-    """The Phase-1a limit-state/dormancy fix must not disturb the rate-law calibration."""
+class TestPipelineRate:
+    """The rate the integrator uses, against Eq. (6) by hand."""
 
-    def test_base_metal_rate_stays_in_cepa_band(self):
-        # A_CF is calibrated so base metal grows ~0.3 mm/yr at a=2 mm, c/a=4
-        # (CEPA field band). The limit-state change must not move this.
+    def test_base_metal_rate_hand_value(self):
+        # a = 2 mm, c = 8 mm: K_max = 13.997 MPa m^0.5; both cycles below f_crit,
+        # da/dN = A^2 (K_max + K_min) dK with A^2 = 4.832e-23.
+        # major R 0.55: 6.60e-9 m/cycle * 1.16e-5 Hz = 7.66e-14 m/s
+        # minor R 0.90: 1.799e-9 m/cycle * 9.26e-5 Hz * F_INT 10 = 1.665e-12 m/s
+        # sum 1.742e-12 m/s = 0.0550 mm/yr
         sp = PressureSpectrum("Type_I")
         a, c = 2e-3, 8e-3
         v = da_dt_variable_amplitude(
-            a, sp, C_H_BULK_X65,
+            a, sp,
             K_I_func=lambda am, P: K_I_deeppoint(am, c, P),
             delta_K_func=lambda am, P, R: delta_K(am, c, P, R),
             spectrum_type="Type_I")
-        v_mm_yr = v * SEC_PER_YR * 1000
-        assert 0.2 <= v_mm_yr <= 0.4, f"base calibration drifted to {v_mm_yr:.3f} mm/yr"
+        assert v * SEC_PER_YR * 1000 == pytest.approx(0.0550, rel=2e-3)
 
 
 class TestCollapseCriterion:
@@ -171,7 +175,8 @@ class TestAgedColony:
         # (neither 0 nor everything). The headline PoF probability is the MC.
         from src.crack_colony import simulate_colony
         r = simulate_colony(spectrum_type='Type_I', post_ILI=False,
-                            n_cracks=120, t_end_yr=20, n_t=40, seed=42)
+                            n_cracks=120, t_end_yr=40, n_t=40, seed=42)
+        # 40 yr: with the measured-rate law this colony's first failure is at 23.9 yr.
         assert 0.02 < r['pof_final'] < 0.99, (
             f"colony damage fraction should be non-degenerate; got {r['pof_final']:.3f}")
         assert r['n_coalesced'] > 0, "coalescence must fire in a clustered colony"
@@ -214,8 +219,9 @@ def test_merged_flaw_spans_both_cracks():
 def test_colony_failure_time_does_not_depend_on_output_spacing():
     """The physics is the same; only the number of stored points differs."""
     from src.crack_colony import simulate_colony
-    t_first = [simulate_colony(post_ILI=False, n_cracks=30, t_end_yr=2.0,
+    t_first = [simulate_colony(post_ILI=False, n_cracks=30, t_end_yr=20.0,
                                n_t=n_t)["fracture_times"].min() for n_t in (3, 101)]
+    assert np.isfinite(t_first[0])          # first failure is at 18.4 yr
     assert t_first[0] == pytest.approx(t_first[1], abs=0.03)
 
 

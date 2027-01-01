@@ -16,7 +16,8 @@ Separates aleatory (parameter) from epistemic (model form) uncertainty.
 import numpy as np
 from scipy.stats import norm, lognorm, uniform as sp_uni, spearmanr
 from src.constants import (E_CP_V, C_CO2_MOL, A0_MEAN, PIPE_WT, DESIGN_LIFE,
-                            P_OP_BAR, SOIL_PH, K_IH_BASE_MPa, K_IH_HAZ_MPa)
+                            P_OP_BAR, SOIL_PH, K_IH_BASE_MPa, K_IH_HAZ_MPa,
+                            XING_C0)
 from src.crack_growth import crack_is_dormant, advance_crack, failure_mode
 from src.cp_optimization import CGR_factor_from_potential
 from src.pressure_spectrum import PressureSpectrum
@@ -95,16 +96,18 @@ def _integrate_sample(E_pipe_k, C_CO2_k, a0_mm_k, zone_frac_k, spec_idx_k,
     spectrum = PressureSpectrum(spectrum_type=spec_types[int(spec_idx_k)])
     C_H_0 = C_H_surface_from_potential(E_pipe_k, SOIL_PH) * C_H_mult_k
 
-    # Potential and CO2 modulate the growth rate, anchored so that at the NACE
-    # reference (E_CP = -0.85 V, reference CO2) both factors are 1.0 and the
-    # base-metal calibration is preserved. CP uses the non-monotonic NNpHSCC CGR
-    # curve (minimum near -0.75 V), so PoF genuinely responds to potential and
-    # -0.75 V minimises it; higher CO2 weakens the crack-tip buffer.
+    # Potential and CO2 multiply the growth rate, both 1.0 at the reference
+    # (E_CP = -0.85 V, reference CO2), where the law is used as published. CP
+    # uses the non-monotonic CGR curve (minimum near -0.75 V); higher CO2 weakens
+    # the crack-tip buffer. Both are [ASSUMED] and not tested by the measured
+    # rates. C_H_mult scales the law's own hydrogen ratio c0, which enters only
+    # through ln(1/c0), so the rate depends weakly on it.
     pot_factor = CGR_factor_from_potential(E_pipe_k) / CGR_factor_from_potential(E_CP_V)
     pH_co2 = crack_tip_pH(1e-3, 3e-3, SOIL_PH, c_co2=C_CO2_k)
     pH_ref = crack_tip_pH(1e-3, 3e-3, SOIL_PH, c_co2=C_CO2_MOL)
     co2_factor = 10.0 ** ((pH_ref - pH_co2) * 0.3)
-    C_H_for_rate = props['C_H_bulk'] * max(C_H_mult_k, 0.0) * pot_factor * co2_factor
+    rate_factor = eps_k * pot_factor * co2_factor
+    h_ratio = XING_C0 * max(C_H_mult_k, 0.1)
     in_haz = (zone == 'haz')
 
     a = a0_mm_k * 1e-3
@@ -124,8 +127,8 @@ def _integrate_sample(E_pipe_k, C_CO2_k, a0_mm_k, zone_frac_k, spec_idx_k,
         C_H_tip = C_H_entry_corrected(C_H_0, pH_tip, SOIL_PH)
         df = 0.10 if crack_is_dormant(a, c, C_H_tip, P_OP_BAR, K_IH, zone) else 1.0
         a, c, t_event = advance_crack(
-            a, c, spectrum, C_H_for_rate,
-            microstructure_factor=f_micro, model_error=eps_k,
+            a, c, spectrum, h_ratio,
+            microstructure_factor=f_micro, model_error=rate_factor,
             dormancy_factor=df, in_haz=in_haz, dt_s=dt_s,
             interaction_factor=f_int_k)
         if t_event is not None:

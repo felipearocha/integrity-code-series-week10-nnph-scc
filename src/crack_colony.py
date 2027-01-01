@@ -195,7 +195,7 @@ def simulate_colony(E_pipe: float = E_CP_V,
             dormant = crack_is_dormant(a[j], c[j], C_H_surf, P_OP_BAR, pr['K_IH'], zone[j])
             dfac = 0.10 if dormant else 1.0
             a[j], c[j], t_event = advance_crack(
-                a[j], c[j], spectrum, pr['C_H_bulk'],
+                a[j], c[j], spectrum,
                 microstructure_factor=pr['da_dt_factor'], model_error=eps[j],
                 dormancy_factor=dfac, in_haz=(zone[j] == 'haz'), dt_s=dt_s)
             if t_event is not None:      # failed inside the step: keep its time

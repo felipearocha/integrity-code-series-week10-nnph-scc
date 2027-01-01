@@ -1,43 +1,47 @@
 """Week 10 test suite — 160+ tests covering all new physics modules."""
 import pytest, numpy as np, os
 from src.constants import (P_OP_BAR, PIPE_WT, PIPE_OD, STEEL_SMYS, K_IH_BASE_MPa,
-                            A_CF_BASE, N_CF, F_INT_UNDERLOAD, K_TH_STAGE2,
+                            XING_D, XING_OMEGA, XING_C0, XING_GAMMA,
+                            XING_R_SUPPLY, F_INT_UNDERLOAD, K_TH_STAGE2,
                             C_H_BULK_X65, C_H_BULK_HAZ, A_DORMANCY_MM,
                             C_H_CRIT_STAGEII, MODEL_ERROR_COV, MODEL_ERROR_MEAN,
                             POD_A90_MM, POD_WEIBULL_K, SOIL_PH, E_CP_V)
 
-# ── Chen-Sutherby combined parameter ──────────────────────────────────────
-class TestCombinedParameter:
-    def test_positive(self):
-        from src.pressure_spectrum import combined_parameter
-        assert combined_parameter(20, 8, 1e-3) > 0
-    def test_formula(self):
-        from src.pressure_spectrum import combined_parameter
-        K,dK,f = 15.0, 6.0, 1e-3
-        assert abs(combined_parameter(K,dK,f) - K*dK**2*f**(-0.1)) < 1e-8
-    def test_f_eff_saturates(self):
-        from src.pressure_spectrum import combined_parameter
-        C1 = combined_parameter(15,6,1e-4)  # below f_crit
-        C2 = combined_parameter(15,6,1e-3)  # at f_crit
-        assert abs(C1 - C2) < 1e-6  # saturated
-    def test_increases_with_K(self):
-        from src.pressure_spectrum import combined_parameter
-        assert combined_parameter(20,8,1e-3) > combined_parameter(15,8,1e-3)
-    def test_increases_with_dK(self):
-        from src.pressure_spectrum import combined_parameter
-        assert combined_parameter(15,10,1e-3) > combined_parameter(15,6,1e-3)
-
-# ── Xing HEDE multiplier ──────────────────────────────────────────────────
+# ── HEDE component of Xing's model (Sun et al. 2021, Eqs. 6 and 7) ────────
 class TestXingHEDE:
     def test_positive(self):
-        from src.pressure_spectrum import xing_HE_factor
-        assert xing_HE_factor(0.05) > 0
-    def test_increases_with_C_H(self):
-        from src.pressure_spectrum import xing_HE_factor
-        assert xing_HE_factor(0.1) > xing_HE_factor(0.01)
-    def test_floor(self):
-        from src.pressure_spectrum import xing_HE_factor
-        assert xing_HE_factor(0.0) >= 0.1
+        from src.pressure_spectrum import da_dN_Xing_HEDE
+        assert da_dN_Xing_HEDE(20, 8, 1e-3) > 0
+    def test_hand_value_below_f_crit(self):
+        # A = 4*1.3*2e-30 / (3 pi * 1.3806e-23*293.15 * sqrt(2 pi) * ln(1/0.16e-6))
+        #   = 6.951e-12 m^2/N; (1+R)/(1-R) dK^2 = 4 * 1e14 at R = 0.6, dK = 10
+        from src.pressure_spectrum import da_dN_Xing_HEDE
+        assert da_dN_Xing_HEDE(25.0, 10.0, 1e-6) == pytest.approx(1.933e-8, rel=1e-3)
+    def test_f_crit_hand_value(self):
+        # K_max 25, dK 10, sigma_y 421: r_p = (25/421)^2/(6 pi) = 1.8708e-4 m,
+        # R_eq = 3.1708e-4 m, r_p^-0.5 - R_eq^-0.5 = 16.953 m^-0.5,
+        # numerator 1.3*2e-30*1.7e-9*40e6*16.953 = 2.9973e-30,
+        # denominator pi*(1.3e-4)^2*4.0472e-21*3*2.5066 = 1.6155e-27
+        from src.pressure_spectrum import f_crit
+        assert f_crit(25.0, 10.0, 421.0) == pytest.approx(1.855e-3, rel=2e-3)
+    def test_frequency_saturates_below_f_crit(self):
+        from src.pressure_spectrum import da_dN_Xing_HEDE, f_crit
+        fc = f_crit(15, 6)
+        assert da_dN_Xing_HEDE(15, 6, fc/100) == da_dN_Xing_HEDE(15, 6, fc)
+    def test_frequency_exponent_above_f_crit(self):
+        from src.pressure_spectrum import da_dN_Xing_HEDE, f_crit
+        fc = f_crit(15, 6)
+        assert (da_dN_Xing_HEDE(15, 6, 10*fc) / da_dN_Xing_HEDE(15, 6, fc)
+                == pytest.approx(10**-0.1))
+    def test_increases_with_K(self):
+        from src.pressure_spectrum import da_dN_Xing_HEDE
+        assert da_dN_Xing_HEDE(20, 8, 1e-5) > da_dN_Xing_HEDE(15, 8, 1e-5)
+    def test_increases_with_dK(self):
+        from src.pressure_spectrum import da_dN_Xing_HEDE
+        assert da_dN_Xing_HEDE(15, 10, 1e-5) > da_dN_Xing_HEDE(15, 6, 1e-5)
+    def test_increases_with_hydrogen_ratio(self):
+        from src.pressure_spectrum import da_dN_Xing_HEDE
+        assert da_dN_Xing_HEDE(15, 6, 1e-5, c0=2e-6) > da_dN_Xing_HEDE(15, 6, 1e-5)
 
 # ── Pressure spectrum ─────────────────────────────────────────────────────
 class TestPressureSpectrum:
@@ -48,15 +52,15 @@ class TestPressureSpectrum:
         sp_I = PressureSpectrum("Type_I"); sp_II = PressureSpectrum("Type_II")
         kf = lambda am, P: K_I_deeppoint(am, c, P)
         df = lambda am, P, R: delta_K(am, c, P, R)
-        da_I  = da_dt_variable_amplitude(a, sp_I,  C_H_BULK_X65, kf, df, spectrum_type="Type_I")
-        da_II = da_dt_variable_amplitude(a, sp_II, C_H_BULK_X65, kf, df, spectrum_type="Type_II")
+        da_I  = da_dt_variable_amplitude(a, sp_I,  kf, df, spectrum_type="Type_I")
+        da_II = da_dt_variable_amplitude(a, sp_II, kf, df, spectrum_type="Type_II")
         assert da_I > da_II  # underload must be faster
     def test_da_dN_non_negative(self):
-        from src.pressure_spectrum import da_dN_Chen_Xing
-        assert da_dN_Chen_Xing(2e-3, 15, 6, 1e-5, C_H_BULK_X65) >= 0
+        from src.pressure_spectrum import da_dN_Xing_HEDE
+        assert da_dN_Xing_HEDE(15, 6, 1e-5) >= 0
     def test_da_dN_zero_small_crack(self):
-        from src.pressure_spectrum import da_dN_Chen_Xing
-        assert da_dN_Chen_Xing(0.001e-3, 0.5, 0.1, 1e-5, C_H_BULK_X65) == 0
+        from src.pressure_spectrum import da_dN_Xing_HEDE
+        assert da_dN_Xing_HEDE(0.5, 0.1, 1e-5) == 0
     def test_spectrum_describe(self):
         from src.pressure_spectrum import PressureSpectrum
         s = PressureSpectrum("Type_I"); assert "Type_I" in s.describe()
@@ -226,7 +230,7 @@ class TestIntegration:
         assert r['a'][0]==0.5e-3 and np.all(np.diff(r['a'])>=-1e-16)
     def test_benchmarks(self):
         import validation.benchmarks as bm
-        bm.benchmark_chen_sutherby_combined()
+        bm.benchmark_xing_hede_hand_value()
         bm.benchmark_faraday()
         bm.benchmark_pod_weibull()
         bm.benchmark_model_error_moments()
@@ -249,7 +253,7 @@ class TestParametrized:
         from src.pressure_spectrum import PressureSpectrum, da_dt_variable_amplitude
         from src.crack_growth import K_I_deeppoint, delta_K
         a=2e-3; c=8e-3; sp=PressureSpectrum(sp_type)
-        v=da_dt_variable_amplitude(a,sp,C_H_BULK_X65,
+        v=da_dt_variable_amplitude(a,sp,
                                     K_I_func=lambda am,P:K_I_deeppoint(am,c,P),
                                     delta_K_func=lambda am,P,R:delta_K(am,c,P,R),
                                     spectrum_type=sp_type)
@@ -276,7 +280,8 @@ class TestParametrized:
 
 # ── Regression locked values ───────────────────────────────────────────────
 class TestRegression:
-    def test_A_CF_base(self): assert abs(A_CF_BASE - 4.0e-14)/4.0e-14 < 0.01  # recalibrated with Newman-Raju SIF
+    def test_Xing_parameters(self):   # Sun et al. 2021, Table 4 and the Xing model section
+        assert (XING_D, XING_OMEGA, XING_C0, XING_GAMMA, XING_R_SUPPLY) == (1.7e-9, 2.0e-30, 0.16e-6, 0.1, 0.13e-3)
     def test_K_IH_base(self): assert abs(K_IH_BASE_MPa - 25.0) < 0.01
     def test_MODEL_COV(self): assert abs(MODEL_ERROR_COV - 0.612) < 0.005
     def test_dormancy_threshold(self): assert abs(A_DORMANCY_MM - 1.0) < 0.01
@@ -290,15 +295,16 @@ class TestExtendedPhysicsV2:
 
     @pytest.mark.parametrize("K_max,dK",[(10,4),(15,6),(20,8),(25,10)])
     def test_da_dN_increases_with_K(self, K_max, dK):
-        from src.pressure_spectrum import da_dN_Chen_Xing
-        v1 = da_dN_Chen_Xing(2e-3, K_max, dK, 1e-5, C_H_BULK_X65)
-        v2 = da_dN_Chen_Xing(2e-3, K_max+5, dK, 1e-5, C_H_BULK_X65)
+        from src.pressure_spectrum import da_dN_Xing_HEDE
+        v1 = da_dN_Xing_HEDE(K_max, dK, 1e-5)
+        v2 = da_dN_Xing_HEDE(K_max+5, dK, 1e-5)
         assert v2 >= v1
 
     @pytest.mark.parametrize("C_H",[0.001,0.01,0.05,0.10])
-    def test_HE_factor_increases_with_C_H(self, C_H):
-        from src.pressure_spectrum import xing_HE_factor
-        assert xing_HE_factor(C_H) > 0
+    def test_rate_increases_with_hydrogen(self, C_H):
+        from src.pressure_spectrum import da_dN_Xing_HEDE
+        c0 = C_H * 55.845e-3 / 7850.0          # mol H per mol Fe
+        assert da_dN_Xing_HEDE(15, 6, 1e-5, c0=2*c0) > da_dN_Xing_HEDE(15, 6, 1e-5, c0=c0) > 0
 
     @pytest.mark.parametrize("a_mm,c_mm",[(1,4),(2,8),(3,12),(5,20)])
     def test_3D_K_I_deeppoint_positive(self, a_mm, c_mm):
@@ -322,9 +328,9 @@ class TestExtendedPhysicsV2:
         assert 10 < K < 50  # physical range MPa sqrt(m)
 
     @pytest.mark.parametrize("f_Hz",[1e-6,1e-5,1e-4,1e-3,1e-2])
-    def test_f_eff_floor(self, f_Hz):
-        from src.pressure_spectrum import f_eff
-        assert f_eff(f_Hz) >= 1e-3
+    def test_rate_never_exceeds_the_saturated_rate(self, f_Hz):
+        from src.pressure_spectrum import da_dN_Xing_HEDE
+        assert da_dN_Xing_HEDE(15, 6, f_Hz) <= da_dN_Xing_HEDE(15, 6, 1e-9)
 
     @pytest.mark.parametrize("T",[270,285,300,320])
     def test_D_H_Arrhenius(self, T):
@@ -384,7 +390,7 @@ class TestExtendedPhysicsV2:
         sp    = PressureSpectrum(sp_type)
         def kf(am,P): return K_I_deeppoint(am,c,P)
         def df(am,P,R): return delta_K(am,c,P,R)
-        v = da_dt_variable_amplitude(a, sp, C_H_BULK_X65, kf, df, spectrum_type=sp_type)
+        v = da_dt_variable_amplitude(a, sp, kf, df, spectrum_type=sp_type)
         assert v >= 0
 
     def test_audit_chain_integrity(self):
@@ -476,9 +482,9 @@ class TestExtendedPhysicsV2:
         def df(am,P,R): return delta_K(am,c,P,R)
         p_haz = get_zone_properties('haz')
         p_base = get_zone_properties('base')
-        v_haz = da_dt_variable_amplitude(a,sp,p_haz['C_H_bulk'],kf,df,
+        v_haz = da_dt_variable_amplitude(a,sp,kf,df,
                                           microstructure_factor=p_haz['da_dt_factor'])
-        v_base = da_dt_variable_amplitude(a,sp,p_base['C_H_bulk'],kf,df,
+        v_base = da_dt_variable_amplitude(a,sp,kf,df,
                                            microstructure_factor=p_base['da_dt_factor'])
         assert v_haz > v_base  # HAZ must grow faster
 
@@ -530,9 +536,8 @@ class TestFinalBatch:
         from src.constants import F_INT_UNDERLOAD
         assert F_INT_UNDERLOAD == 10.0  # literature: 10x enhancement
 
-    def test_chen_sutherby_exponent(self):
-        from src.constants import N_CF
-        assert abs(N_CF - 2.0) < 0.01  # n=2 per Chen & Sutherby 2007
+    def test_xing_frequency_exponent(self):
+        assert XING_GAMMA == 0.1  # Xing et al. as printed by Sun et al. 2021
 
     def test_model_error_COV_from_literature(self):
         assert abs(MODEL_ERROR_COV - 0.612) < 0.005  # Sun et al. 2021 exact
@@ -557,7 +562,7 @@ class TestFinalBatch:
         from src.crack_growth import crack_shape_evolution, K_I_deeppoint, delta_K
         from src.pressure_spectrum import PressureSpectrum
         a0,c0 = 2e-3, 8e-3; sp=PressureSpectrum("Type_I")
-        a1,c1 = crack_shape_evolution(a0,c0,sp,C_H_BULK_X65,
+        a1,c1 = crack_shape_evolution(a0,c0,sp,
                                         K_I_func=lambda am,P:K_I_deeppoint(am,c0,P),
                                         delta_K_func=lambda am,P,R:delta_K(am,c0,P,R),
                                         dt_s=86400*365)
@@ -785,7 +790,7 @@ class TestTimestepConvergence:
         from src.monte_carlo import _integrate_sample
         t = np.linspace(0, 20, 41)
         a_traj, failed, t_fail, _ = _integrate_sample(
-            -0.85, 0.05, 2.5, 0.0, 0, 1.0, 1.0, 12.0, t)  # aggressive base sample
+            -0.85, 0.05, 6.0, 0.0, 0, 1.0, 1.0, 12.0, t)  # deep base flaw, above K_IH
         grow = np.diff(a_traj)
         grow = grow[grow > 1e-9]                  # pre-fracture growth increments
         assert grow.size >= 3

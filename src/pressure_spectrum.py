@@ -1,29 +1,34 @@
 """
 Variable Amplitude Pressure Loading — NNpHSCC context.
 
-Implements Chen & Sutherby (2007) combined parameter with underload interaction.
+Per-cycle crack growth: HEDE component of Xing's model, Eqs. (6)-(7) of
+Sun, Zhou & Kang (2021), doi:10.1186/s43065-021-00042-1:
+
+  A      = 4 (1 + nu) Omega / (3 pi k_B T sqrt(2 pi) ln(1/c0))
+  da/dN  = A^2 (1+R)/(1-R) dK^2 / (f/f_crit)^gamma          f >  f_crit
+  da/dN  = A^2 (1+R)/(1-R) dK^2                             f <= f_crit
+  f_crit = (1+nu) Omega D (K_max + K_min) (r_p^-0.5 - R_eq^-0.5)
+           / (pi (R_eq - r_p)^2 k_B T 3 sqrt(2 pi))
+  r_p    = (K_max/sigma_y)^2 / (6 pi),   R_eq = r_p + 0.13 mm
+
+SI units inside (K in Pa m^0.5, da/dN in m).
 
 Pressure spectrum types [SOURCE: Chen literature, ScienceDirect Topics Ch.30]:
   Type I  — underload (downstream compressor, within 30 km)
   Type II — mean-load fluctuation (mid-pipeline)
   Type III — mixed random
 
-Key result: underload cycles accelerate minor cycle growth by factor F_INT = 10
-[SOURCE: Chen 2007 — "crack growth enhancement by factor of 10 under underload-type VA"]
-
-Combined parameter [SOURCE: Chen & Sutherby 2007]:
-  C = K_max × ΔK² × f^(-0.1)   where f_eff = max(f, f_crit)
-
-Xing HEDE multiplier [SOURCE: Xing et al. via Sun et al. 2021]:
-  da/dN = A_CF × C^n × (C_H_bulk / C_H_ref)^n_HE
+Underload interaction: minor cycles are multiplied by F_INT = 10 [ASSUMED,
+Chen 2007 via a secondary source]. The measured rates used to check the law
+are constant-amplitude periods and do not test it.
 """
 import numpy as np
 from src.constants import (
     P_OP_BAR, P_CYCLE_FRAC_MAJOR, P_CYCLE_FRAC_MINOR,
-    FREQ_MAJOR_HZ, FREQ_MINOR_HZ, F_CRIT_HZ, F_INT_UNDERLOAD,
-    R_RATIO_MAJOR, R_RATIO_MINOR, N_MINOR_PER_MAJOR,
-    A_CF_BASE, N_CF, N_HE_XING, K_TH_STAGE2, K_TH_AIR,
-    C_H_BULK_X65, C_H_SURF_REF,
+    FREQ_MAJOR_HZ, FREQ_MINOR_HZ, F_INT_UNDERLOAD,
+    R_RATIO_MAJOR, R_RATIO_MINOR, N_MINOR_PER_MAJOR, K_TH_AIR,
+    STEEL_SMYS, STEEL_NU, XING_D, XING_OMEGA, XING_C0, XING_GAMMA,
+    XING_R_SUPPLY, XING_T_K, K_BOLTZMANN,
 )
 SEC_PER_YR = 365.25 * 24 * 3600
 
@@ -75,64 +80,47 @@ class PressureSpectrum:
                 f"ΔP_minor={self.dP_minor():.1f} bar × {self.n_minor} ripples/major")
 
 
-def f_eff(f_Hz):
-    """Saturate frequency at f_crit [SOURCE: Chen et al. model via Sun, Zhou & Kang 2021]
-    — below f_crit the environment controls, not fatigue frequency."""
-    return max(f_Hz, F_CRIT_HZ)
+def f_crit(K_max_MPa, delta_K_MPa, sigma_y_MPa=STEEL_SMYS * 1e-6,
+           D=XING_D, omega=XING_OMEGA, T=XING_T_K):
+    """Frequency [Hz] below which the rate no longer depends on frequency, Eq. (7)."""
+    r_p = (K_max_MPa / sigma_y_MPa) ** 2 / (6.0 * np.pi)
+    R_eq = r_p + XING_R_SUPPLY
+    K_sum = (2.0 * K_max_MPa - delta_K_MPa) * 1e6           # K_max + K_min [Pa m^0.5]
+    return ((1.0 + STEEL_NU) * omega * D * K_sum * (r_p ** -0.5 - R_eq ** -0.5)
+            / (np.pi * (R_eq - r_p) ** 2 * K_BOLTZMANN * T * 3.0 * np.sqrt(2.0 * np.pi)))
 
 
-def combined_parameter(K_max_MPa, delta_K_MPa, f_Hz):
+def da_dN_Xing_HEDE(K_max_MPa, delta_K_MPa, f_Hz, c0=XING_C0,
+                    sigma_y_MPa=STEEL_SMYS * 1e-6, D=XING_D, omega=XING_OMEGA,
+                    T=XING_T_K, microstructure_factor=1.0, model_error=1.0):
     """
-    Chen-Sutherby combined parameter [SOURCE: Chen & Sutherby 2007].
-    C = K_max × ΔK² × f_eff^(-0.1)
-    Units: MPa sqrt(m) × (MPa sqrt(m))² × Hz^(-0.1) = MPa³ m^1.5 Hz^(-0.1)
-    """
-    fe = f_eff(f_Hz)
-    return K_max_MPa * (delta_K_MPa ** 2) * (fe ** (-0.1))
+    da/dN [m/cycle], HEDE component of Xing's model, Eq. (6).
 
-
-def xing_HE_factor(C_H_bulk_mol_m3, C_H_ref=0.001,  # air baseline ~0 mol/m^3 [ASSUMED]
-                    n_HE=N_HE_XING):
-    """
-    Xing HEDE hydrogen enhancement multiplier [SOURCE: Xing et al. via Sun 2021].
-    HE_factor = (C_H_bulk / C_H_ref)^n_HE
-    n_HE = 0.88 for X52; use 0.88 conservatively for X65 [ASSUMED same order]
-    """
-    ratio = max(C_H_bulk_mol_m3, 1e-10) / max(C_H_ref, 1e-10)
-    return max(ratio ** n_HE, 0.1)   # floor at 0.1 (air baseline)
-
-
-def da_dN_Chen_Xing(a_m, K_max_MPa, delta_K_MPa, f_Hz, C_H_bulk,
-                     A_CF=A_CF_BASE, n=N_CF,
-                     microstructure_factor=1.0,
-                     model_error=1.0):
-    """
-    da/dN [m/cycle] using Chen-Sutherby combined parameter + Xing HEDE multiplier.
-
-    da/dN = A_CF × (K_max × ΔK² × f_eff^(-0.1))^n × HE_factor × f_micro × ε_model
-
-    [ASSUMED] A_CF calibrated so that at nominal conditions:
-    da/dN ≈ 3e-8 mm/cycle × (C_mech)^2, yielding da/dt ≈ 0.1 mm/yr at f=1e-5 Hz.
-
-    Parameters
-    ----------
-    model_error : float — multiplicative model structural uncertainty ε_m
+    c0 is the atomic H/Fe ratio away from the crack tip. model_error multiplies
+    the rate (observed/predicted). Below K_TH_AIR nothing grows [ASSUMED, not
+    part of the published equation].
     """
     if delta_K_MPa <= 0 or K_max_MPa <= K_TH_AIR:
         return 0.0
-    C_mech = combined_parameter(K_max_MPa, delta_K_MPa, f_Hz)
-    HE_fac = xing_HE_factor(C_H_bulk)
-    da_dN = A_CF * (C_mech ** n) * HE_fac * microstructure_factor * model_error
+    A = (4.0 * (1.0 + STEEL_NU) * omega
+         / (3.0 * np.pi * K_BOLTZMANN * T * np.sqrt(2.0 * np.pi) * np.log(1.0 / c0)))
+    # (1+R)/(1-R) dK^2 = (K_max + K_min) dK
+    da_dN = A ** 2 * (2.0 * K_max_MPa - delta_K_MPa) * delta_K_MPa * 1e12
+    fc = f_crit(K_max_MPa, delta_K_MPa, sigma_y_MPa, D, omega, T)
+    if f_Hz > fc:
+        da_dN /= (f_Hz / fc) ** XING_GAMMA
+    da_dN *= microstructure_factor * model_error
     return float(np.clip(da_dN, 0.0, 1e-3))  # max 1mm/cycle physical cap
 
 
-def da_dt_variable_amplitude(a_m, spectrum: PressureSpectrum, C_H_bulk,
+def da_dt_variable_amplitude(a_m, spectrum: PressureSpectrum,
                                K_I_func,            # callable(a, P) → K_I [MPa sqrt(m)]
                                delta_K_func,         # callable(a, P, R) → ΔK
                                microstructure_factor=1.0,
                                model_error=1.0,
                                interaction_factor=F_INT_UNDERLOAD,
-                               spectrum_type="Type_I"):
+                               spectrum_type="Type_I",
+                               c0=XING_C0):
     """
     Effective da/dt [m/s] for variable amplitude loading.
 
@@ -161,11 +149,11 @@ def da_dt_variable_amplitude(a_m, spectrum: PressureSpectrum, C_H_bulk,
     K_max_min = K_max_maj
     dK_min    = delta_K_func(a_m, P_max, spectrum.R_minor())
 
-    da_dN_maj = da_dN_Chen_Xing(a_m, K_max_maj, dK_maj, spectrum.f_major,
-                                  C_H_bulk, microstructure_factor=microstructure_factor,
+    da_dN_maj = da_dN_Xing_HEDE(K_max_maj, dK_maj, spectrum.f_major, c0=c0,
+                                  microstructure_factor=microstructure_factor,
                                   model_error=model_error)
-    da_dN_min = da_dN_Chen_Xing(a_m, K_max_min, dK_min, spectrum.f_minor,
-                                  C_H_bulk, microstructure_factor=microstructure_factor,
+    da_dN_min = da_dN_Xing_HEDE(K_max_min, dK_min, spectrum.f_minor, c0=c0,
+                                  microstructure_factor=microstructure_factor,
                                   model_error=model_error)
 
     if spectrum_type == "Type_I":
